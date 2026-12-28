@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Nudge Settings Split</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Roboto,"Google Sans",system-ui,sans-serif}
+body{background:#d9d4cc;padding:30px;display:grid;grid-template-columns:repeat(4,405px);gap:30px 28px;width:max-content}
+.cap{font:600 15px system-ui;color:#1f1b16;margin-bottom:10px;min-height:40px}.cap span{display:block;font-weight:400;font-size:13px;color:#50463a;margin-top:2px}
+.ph{width:405px;height:900px;border-radius:28px;overflow:hidden;position:relative;background:var(--bg);color:var(--tx);box-shadow:0 18px 40px #0004;display:flex;flex-direction:column}
+.dark{--bg:#0B0B0D;--sf:#141416;--s2:#242428;--tx:#F3EEE6;--mu:#9B958B;--ln:#2C2C30;--acc:#DCB77A;--miss:#E8877C;--hair:rgba(255,255,255,.07);--sel:#F3EEE6;--onSel:#121214;--ind:#2E2A22;--warnBg:#221D14;--warnTx:#EFD49B;--prim:linear-gradient(135deg,#EFD49B,#C9995A);--onPrim:#1D1408;--card:#141416}
+.light{--bg:#FBF8F3;--sf:#F3EDE4;--s2:#E8DFD1;--tx:#1F1B16;--mu:#50463A;--ln:#D6CBB9;--acc:#8A5A1F;--miss:#B3261E;--hair:rgba(0,0,0,.07);--sel:#8A5A1F;--onSel:#fff;--ind:#F7DFBB;--warnBg:#FCEFD2;--warnTx:#6B4A00;--prim:#8A5A1F;--onPrim:#fff;--card:#F3EDE4}
+.sb{height:48px;padding:14px 20px 0;display:flex;justify-content:space-between;font-size:14px;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:20px;flex:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.split{flex:1;display:flex;min-height:0}
+.rail{width:88px;flex:none;padding:6px 0 20px;display:flex;flex-direction:column;align-items:center;gap:6px;border-right:1px solid var(--hair)}
+.ri{width:80px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;font-size:12px;color:var(--mu);position:relative}
+.ri .pill{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.ri.on{color:var(--tx);font-weight:500}.ri.on .pill{background:var(--ind);color:var(--acc)}
+.ri .dot{position:absolute;top:4px;right:18px;width:8px;height:8px;border-radius:50%;background:var(--miss)}
+.ver{margin-top:auto;font-size:11px;color:var(--mu)}
+.pane{flex:1;min-width:0;padding:4px 16px 20px}
+.pane h2{font-size:22px;font-weight:500;margin:2px 0 2px}.pane .ds{font-size:12.5px;color:var(--mu);margin-bottom:6px}
+.lab{font-size:13px;color:var(--mu);margin:18px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--ln);display:flex;align-items:center;font-size:13px}
+.chip.on{background:var(--sel);color:var(--onSel);border-color:transparent}
+.card{background:var(--card);border-radius:18px;margin-top:12px;overflow:hidden}
+.row{display:flex;align-items:center;min-height:56px;padding:8px 12px 8px 14px;gap:12px;font-size:15px}
+.row+.row{border-top:1px solid var(--hair)}
+.row .t{flex:1;min-width:0}.row .t small{display:block;font-size:12px;color:var(--mu);margin-top:2px;line-height:1.35}
+.row .v{color:var(--mu);font-size:13px;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.row .v.bad{color:var(--miss);font-weight:500}.row .v.ok{color:#6FCF8E}.light .row .v.ok{color:#1B8A3A}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--prim);position:relative;flex:none}.sw:after{content:"";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--onPrim)}
+.tpl{background:var(--card);border-radius:18px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.45}.tpl small{display:block;font-size:12px;color:var(--mu)}
+.tok{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tok span{font-size:12px;padding:4px 9px;border-radius:10px;background:var(--s2);color:var(--mu)}
+.warn{background:var(--warnBg);color:var(--warnTx);border-radius:16px;padding:10px 12px;font-size:12.5px;margin-top:12px;line-height:1.4}
+.btn{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:500;border:1px solid var(--ln);margin-top:10px}
+.btn.p{background:var(--prim);color:var(--onPrim);border:0}
+.theme{display:flex;gap:8px;margin-top:12px}.theme div{flex:1;border-radius:14px;border:1px solid var(--ln);padding:8px;font-size:12px;text-align:center}
+.theme div.on{border:2px solid var(--acc)}
+.theme i{display:block;height:74px;border-radius:8px;margin-bottom:6px}
+.bst{display:flex;align-items:center;gap:12px;border-radius:18px;padding:14px;margin-top:12px;font-size:16px;font-weight:500}
+.bst small{display:block;font-size:12.5px;font-weight:400;color:var(--mu);margin-top:2px}
+.bst .bi{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;flex:none}
+.bst.ok{background:#17261D}.bst.ok .bi{background:#6FCF8E;color:#0F2A23}.light .bst.ok{background:#D9E8E2}.light .bst.ok .bi{background:#1B8A3A;color:#fff}
+.bst.wait{background:var(--s2)}.bst.wait .bi{background:var(--ln);color:var(--tx)}
+.bst.bad{background:#2A1614;color:var(--miss)}.bst.bad .bi{background:var(--miss);color:#2A1614}.light .bst.bad{background:#F9DEDC}.light .bst.bad .bi{color:#fff}
+.hb{position:absolute;bottom:8px;left:50%;width:108px;height:4px;margin-left:-54px;border-radius:2px;background:var(--tx);opacity:.5}
+</style></head><body>
+<script>
+const P=(d)=>`<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I={
+back:P('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+chev:'<svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+rem:P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/>'),
+snd:P('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+wa:P('<path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.4L3 21l2-5.3A8.4 8.4 0 1 1 21 11.5z"/>'),
+alert:P('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>'),
+look:P('<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor"/>'),
+bak:P('<path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3 3 0 0 0 6 19z"/><path d="M12 12v6M9 15l3-3 3 3"/>'),
+};
+const NAV=[['rem','Reminders'],['snd','Sound'],['wa','WhatsApp'],['alert','Alerts'],['look','Look'],['bak','Backup']];
+const sb='<div class="sb"><span>5:20</span><span>5G ▮</span></div>';
+const ch=(a,on)=>`<div class="chips">${a.map((x,i)=>`<span class="chip ${i===on?'on':''}">${x}</span>`).join('')}</div>`;
+const C={
+rem:`<h2>Reminders</h2><div class="ds">How reminders behave</div>
+<div class="lab">Later button</div>${ch(['10 min','15 min','30 min','1 h'],1)}
+<div class="lab">Ring again if I ignore it</div>${ch(['Off','Once after 10 min','Every 10 min until done'],1)}
+<div class="lab">Work week</div>${ch(['Sun–Thu','Mon–Fri'],0)}
+<div class="card"><div class="row"><span class="t">Smart suggestions<small>Learns your usual times, repeats and numbers</small></span><span class="sw"></span></div></div>`,
+snd:`<h2>Sound</h2><div class="ds">What you hear and feel</div>
+<div class="card"><div class="row"><span class="t">Reminder tone<small>Default for all reminders</small></span><span class="v">Temple bell ${I.chev}</span></div></div>
+<div class="lab">Vibrate</div>${ch(['Off','Short','Long'],1)}
+<div class="warn">Tip: give one reminder its own tone from its edit sheet, e.g. a louder one for medicine.</div>`,
+wa:`<h2>WhatsApp</h2><div class="ds">Message sent from the reminder</div>
+<div class="tpl"><small>Message</small>Hi {name}, quick reminder: {task} on {date} at {time}.</div>
+<div class="tok"><span>{name}</span><span>{task}</span><span>{date}</span><span>{time}</span></div>
+<div class="lab">Preview</div><div style="font-size:13px;color:var(--mu);line-height:1.45">Hi Ahmed, quick reminder: Call about the car service on tomorrow at 10:00 AM.</div>
+<div class="card"><div class="row"><span class="t">Country code<small>For numbers without +</small></span><span class="v">+966 ${I.chev}</span></div></div>`,
+alert:`<h2>Alerts</h2><div class="ds">So reminders ring on time</div>
+<div class="card"><div class="row"><span class="t">Notifications<small>Allowed</small></span><span class="v ok">On ${I.chev}</span></div>
+<div class="row"><span class="t">Exact alarms<small>Rings at the exact minute</small></span><span class="v ok">On ${I.chev}</span></div>
+<div class="row"><span class="t">Battery<small>Limited can delay reminders</small></span><span class="v bad">Fix ${I.chev}</span></div></div>
+<div class="warn">1 setting needs a fix. Your phone may delay reminders until Battery is Unrestricted.</div>`,
+look:`<h2>Look</h2><div class="ds">Theme</div>
+<div class="theme"><div class="on"><i style="background:linear-gradient(90deg,#FBF8F3 50%,#0B0B0D 50%);border:1px solid #3A3A3F"></i>System</div><div><i style="background:#FBF8F3;border:1px solid #D6CBB9"></i>Light</div><div><i style="background:#0B0B0D;border:1px solid #3A3A3F"></i>Dark</div></div>`,
+bak:bak('ok'),
+};
+function bak(st){
+ const S={
+  ok:['ok','✓','Backed up','Today, 3:12 AM',''],
+  wait:['wait','…','Waiting for first backup','Runs at night, when charging on Wi-Fi',''],
+  old:['bad','!','Not backed up for 5 days','Last: Thu 17 Dec, 2:40 AM','Check “Backup by Google One” is on, then charge on Wi-Fi tonight.'],
+  full:['bad','!','Backup failed','Google storage is full','Free up space in Google One. Your reminders are still safe on this phone.'],
+ }[st];
+ return `<h2>Backup</h2><div class="ds">Keep your reminders safe</div>
+<div class="bst ${S[0]}"><span class="bi">${S[1]}</span><span class="t">${S[2]}<small>${S[3]}</small></span></div>
+${S[4]?`<div class="warn">${S[4]}</div><div class="btn">Open backup settings</div>`:''}
+<div class="card"><div class="row"><span class="t">Google backup<small>Automatic, about once a day</small></span><span class="v ${S[0]==='bad'?'bad':S[0]==='ok'?'ok':''}">${S[0]==='ok'?'On':S[0]==='wait'?'Pending':'Check'}</span></div>
+<div class="row"><span class="t">Last export to file<small>${st==='wait'?'Never':'Sun 20 Dec, 9:10 PM'}</small></span></div></div>
+<div class="btn p">Export to file</div><div class="btn">Import from file</div>
+<div style="font-size:12px;color:var(--mu);margin-top:10px">Import replaces current reminders and history.</div>`}
+function scr(k,badge=true,bst){if(bst)C.bak=bak(bst);const bdot=bst==='old'||bst==='full';return sb+`<div class="bar">${I.back}<span>Settings</span></div><div class="split"><div class="rail">`+
+ NAV.map(n=>`<div class="ri ${n[0]===k?'on':''}"><span class="pill">${I[n[0]]}</span>${n[1]}${(n[0]==='alert'&&badge)||(n[0]==='bak'&&bdot)?'<span class="dot"></span>':''}</div>`).join('')+
+ `<span class="ver">nudge 2.4</span></div><div class="pane">${C[k]}</div></div><div class="hb"></div>`}
+const B=[
+ ['dark','1 · Opens on Reminders','Left = 6 groups, right = only that group',()=>scr('rem')],
+ ['dark','2 · Sound','Locked tone design lives here',()=>scr('snd')],
+ ['dark','3 · WhatsApp','Template, tokens, preview, country code',()=>scr('wa')],
+ ['dark','4 · Alerts (was “Ring on time”)','Red dot on rail when something needs a fix',()=>scr('alert')],
+ ['dark','5 · Look','Theme as 3 preview tiles',()=>scr('look')],
+ ['dark','6 · Backup','Google backup status + Export / Import',()=>scr('bak')],
+ ['light','7 · Reminders (light)','',()=>scr('rem')],
+ ['light','8 · Alerts (light)','',()=>scr('alert')],
+];
+if(new URLSearchParams(location.search).get('board')==='backup')B.splice(0,B.length,
+ ['dark','1 · Backed up','Green: time of the last Google backup',()=>scr('bak',false,'ok')],
+ ['dark','2 · Waiting','New install, no backup yet (normal for 24 h)',()=>scr('bak',false,'wait')],
+ ['dark','3 · Not backed up 3+ days','Red dot on rail + what to do',()=>scr('bak',false,'old')],
+ ['dark','4 · Backup failed','Google storage full',()=>scr('bak',false,'full')],
+ ['light','5 · Backed up (light)','',()=>scr('bak',false,'ok')],
+ ['light','6 · Not backed up (light)','',()=>scr('bak',false,'old')]);
+const only=new URLSearchParams(location.search).get('s');
+B.forEach((b,i)=>{if(only!==null&&+only!==i)return;const w=document.createElement('div');
+ w.innerHTML=(only===null?`<div class="cap">${b[1]}<span>${b[2]}</span></div>`:'')+`<div class="ph ${b[0]}">${b[3]()}</div>`;document.body.appendChild(w)});
+if(only!==null){document.body.style.padding='0';document.body.style.background='transparent'}
+</script></body></html>

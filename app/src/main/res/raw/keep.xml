@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tones are played by name (android.resource://…/raw/tone_x) from notification channels: keep them in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/tone_*" />

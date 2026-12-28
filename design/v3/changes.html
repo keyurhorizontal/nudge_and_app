@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Nudge v3 changes</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:"Google Sans",Roboto,system-ui,sans-serif}
+body{background:#ebe5dc;padding:24px;display:grid;grid-template-columns:repeat(3,360px);gap:30px 28px}
+.wrap{display:flex;flex-direction:column;gap:8px}
+.cap{font:600 13px system-ui;color:#1c1b1f;min-height:34px}.cap span{font-weight:400;color:#50463a}
+.ph{--bg:#fbf8f3;--sf:#f3ede4;--sf3:#e8dfd1;--pr:#8a5a1f;--onpr:#fff;--sec:#d9e8e2;--onsec:#0f2a23;--tx:#1f1b16;--mu:#50463a;--ol:#82766a;--err:#b3261e;--errc:#f9dedc;--rgb:251,248,243;--crgb:243,237,228;
+width:360px;height:780px;background:var(--bg);border-radius:44px;border:10px solid #111;overflow:hidden;position:relative;color:var(--tx);font-size:14px;box-shadow:0 18px 40px #0003}
+.ph.dk{--bg:#0f1420;--sf:#171e2e;--sf3:#243047;--pr:#e2b86b;--onpr:#3a2600;--sec:#2c4a42;--onsec:#cfe9e0;--tx:#ece3d6;--mu:#c3b8a8;--ol:#8d8273;--rgb:15,20,32;--crgb:23,30,46}
+.ph:before{content:"";position:absolute;top:12px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#000;z-index:30}
+.sb{height:36px;font-size:12px;padding:11px 24px;display:flex;justify-content:space-between;position:relative;z-index:3}
+.bgart{position:absolute;inset:0;background:var(--bg) url(art.png) center -10px/165% auto no-repeat}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--rgb),.55) 0,rgba(var(--rgb),.62) 22%,rgba(var(--rgb),.85) 40%,rgba(var(--rgb),.97) 56%,rgb(var(--rgb)) 70%)}
+.z{position:relative;z-index:2}
+.app{display:flex;align-items:center;padding:4px 12px 0 20px;height:48px;font-size:20px;font-weight:500}
+.ib{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:var(--sf3);margin-left:4px}
+.hero{font-size:36px;font-weight:500;letter-spacing:-.5px;padding:6px 20px 2px}
+.sub{font-size:14px;color:var(--mu);padding:0 20px 10px}
+.gl{font-size:13px;font-weight:600;color:var(--mu);padding:14px 24px 6px}
+.grp{margin:0 12px;display:flex;flex-direction:column;gap:2px}
+.it{height:58px;background:rgba(var(--crgb),.93);backdrop-filter:blur(6px);display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:62px;border-radius:6px}
+.grp .it:first-child{border-radius:22px 22px 6px 6px}.grp .it:last-child{border-radius:6px 6px 22px 22px}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--ol);flex:none}
+.tt{font-size:16px}.st{font-size:13px;color:var(--mu);margin-top:2px}.tm{margin-left:auto;font-size:14px;font-weight:500}
+.dock{position:absolute;left:12px;right:12px;bottom:22px;display:flex;gap:6px;align-items:center;z-index:5}
+.dock .c{width:48px;height:48px;border-radius:50%;background:var(--sf3);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px #0002}
+.dock .bar{flex:1;height:52px;border-radius:28px;background:var(--sf3);display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;color:var(--mu);font-size:14px;white-space:nowrap;box-shadow:0 6px 18px #0002}
+.dock .fab{width:56px;height:56px;border-radius:19px;background:var(--pr);color:var(--onpr);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 18px #8a5a1f55}
+.zone{position:absolute;left:0;right:0;justify-content:flex-end!important;padding-right:14px;z-index:4;display:flex;align-items:center;justify-content:center;font:600 12px system-ui;color:#fff}
+.dim{position:absolute;inset:0;background:#0000006b;z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:32px 32px 0 0;padding:12px 12px 20px;z-index:7}
+.hdl{width:36px;height:4px;background:var(--ol);opacity:.5;border-radius:2px;margin:0 auto 12px}
+.row{height:60px;border-radius:20px;display:flex;align-items:center;gap:16px;padding:0 18px;font-size:16px}
+.row i{font-style:normal;width:36px;height:36px;border-radius:50%;background:var(--sf3);display:flex;align-items:center;justify-content:center}
+/* notification */
+.shade{background:#0f1420;color:#ece3d6}
+.nc{margin:10px 10px 0;background:#1d2538;border-radius:26px;padding:14px 16px}
+.nc .h{display:flex;gap:6px;align-items:center;font-size:12px;color:#c3b8a8;margin-bottom:8px}
+.nc .h b{width:16px;height:16px;border-radius:50%;background:#e2b86b;display:inline-block}
+.nc .m{display:flex;gap:12px;align-items:flex-start}
+.nc .big{width:48px;height:48px;border-radius:50%;flex:none;background:#141a2b;object-fit:cover}
+.nc .t{font-size:16px;font-weight:700;line-height:1.25}.nc .s{font-size:14px;color:#c3b8a8;margin-top:2px}
+.btns{display:flex;gap:6px;margin-top:12px}.btns div{flex:1;height:44px;border-radius:22px;background:#2c3550;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px}
+.btns div:first-child{background:#e2b86b;color:#3a2600}
+.lab{font:600 11px system-ui;color:#8d8273;margin:14px 20px 0;letter-spacing:.4px}
+.mock{width:48px;height:48px;border-radius:50%;background:#2c3550;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+</style></head><body>
+
+<div class="wrap"><div class="cap">1 · Notification <span>big app icon left, bold title, rest same</span></div>
+<div class="ph shade"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="lab">BEFORE (real 2.1.0)</div>
+<img src="cur-notif-c.png" style="width:340px;margin:8px 10px 0;border-radius:20px;height:150px;object-fit:cover;object-position:0 100%"><div class="lab" style="margin-top:26px">AFTER (v3)</div>
+<div class="nc"><div class="h"><b></b>nudge · now</div><div class="m"><img class="big" src="notif.png"><div><div class="t">Call mom</div><div class="s">11:00 AM</div></div></div>
+<div class="btns"><div>Done</div><div>Later 15m</div><div>WhatsApp</div></div></div>
+<div class="nc" style="margin-top:12px"><div class="h"><b></b>nudge · 2 min ago</div><div class="m"><img class="big" src="notif.png"><div><div class="t">Gym</div><div class="s">7:00 AM · Sun–Thu</div></div></div>
+<div class="btns"><div>Done</div><div>Later 15m</div><div>Skip</div></div></div>
+<div style="margin:22px 20px;font-size:12px;color:#c3b8a8;line-height:1.5">The tiny bell in the header (and status bar) is forced by Android — it must be a flat one-colour shape. Everything else is our art.</div>
+</div></div>
+
+<div class="wrap"><div class="cap">2 · Home, light <span>icon art as background, cards stay solid so text is readable</span></div>
+<div class="ph"><div class="bgart"></div><div class="scrim"></div>
+<div class="z"><div class="sb"><span>9:41</span><span>5G 85%</span></div>
+<div class="app">nudge.</div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div>
+<div class="gl" style="margin-top:120px">Today</div>
+<div class="grp"><div class="it"><div><div class="tt">Call mom</div><div class="st">💬 WhatsApp</div></div><div class="tm">11:00 AM</div></div>
+<div class="it"><div class="tt">Pay electricity bill</div><div class="tm">6:00 PM</div></div>
+<div class="it"><div class="tt">Buy milk</div><div class="tm">8:00 PM</div></div></div>
+<div class="gl">Tomorrow</div><div class="grp"><div class="it"><div><div class="tt">Gym</div><div class="st">Sun–Thu</div></div><div class="tm">7:00 AM</div></div></div></div>
+<div class="dock"><div class="c">🔍</div><div class="c">⋮</div><div class="bar">Remind me to… <span>🎤</span></div></div></div></div>
+
+<div class="wrap"><div class="cap">3 · Home, dark <span>same art, navy wash — art blends into the dark theme</span></div>
+<div class="ph dk"><div class="bgart"></div><div class="scrim"></div>
+<div class="z"><div class="sb"><span>9:41</span><span>5G 85%</span></div>
+<div class="app">nudge.</div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div>
+<div class="gl" style="margin-top:120px">Today</div>
+<div class="grp"><div class="it"><div><div class="tt">Call mom</div><div class="st">💬 WhatsApp</div></div><div class="tm">11:00 AM</div></div>
+<div class="it"><div class="tt">Pay electricity bill</div><div class="tm">6:00 PM</div></div>
+<div class="it"><div class="tt">Buy milk</div><div class="tm">8:00 PM</div></div></div>
+<div class="gl">Tomorrow</div><div class="grp"><div class="it"><div><div class="tt">Gym</div><div class="st">Sun–Thu</div></div><div class="tm">7:00 AM</div></div></div></div>
+<div class="dock"><div class="c">🔍</div><div class="c">⋮</div><div class="bar">Remind me to… <span>🎤</span></div></div></div></div>
+
+<div class="wrap"><div class="cap">4 · Problem today <span>REAL 2.1.0 screenshot — Search / History / Settings sit in the hard-to-reach zone</span></div>
+<div class="ph"><img src="cur-home.png" style="width:340px;height:760px;display:block">
+<div class="zone" style="top:0;height:150px;background:#c6282866">hard to reach</div>
+<div class="zone" style="top:150px;height:230px;background:#e8a31c40">stretch</div>
+<div class="zone" style="top:380px;height:380px;background:#2e9e5a40">easy thumb zone</div></div></div>
+
+<div class="wrap"><div class="cap">5 · Fix <span>bottom dock: 🔍 Search + ⋮ More beside the composer — everything in the green zone</span></div>
+<div class="ph"><div class="z"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="app">nudge.</div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div>
+<div class="grp" style="margin-top:20px"><div class="it"><div class="tt">Call mom</div><div class="tm">11:00 AM</div></div><div class="it"><div class="tt">Pay electricity bill</div><div class="tm">6:00 PM</div></div><div class="it"><div class="tt">Buy milk</div><div class="tm">8:00 PM</div></div></div></div>
+<div class="dock"><div class="c">🔍</div><div class="c">⋮</div><div class="bar">Remind me to… <span>🎤</span></div></div></div></div>
+
+<div class="wrap"><div class="cap">6 · ⋮ More <span>bottom sheet, big 60dp rows, opens at thumb height</span></div>
+<div class="ph"><div class="z"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="app">nudge.</div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div>
+<div class="grp" style="margin-top:20px"><div class="it"><div class="tt">Call mom</div><div class="tm">11:00 AM</div></div><div class="it"><div class="tt">Pay electricity bill</div><div class="tm">6:00 PM</div></div></div></div>
+<div class="dim"></div>
+<div class="sheet"><div class="hdl"></div>
+<div class="row"><i>🕘</i>Done history</div><div class="row"><i>⚙</i>Settings</div></div></div></div>
+</body></html>

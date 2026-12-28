@@ -1,0 +1,185 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Nudge v2 screens</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Roboto,system-ui,sans-serif}
+body{background:#d4d4d8;padding:20px;display:grid;grid-template-columns:repeat(4,412px);gap:26px 20px}
+.wrap{display:flex;flex-direction:column;gap:6px}
+.cap{font:600 12px system-ui;color:#18181b;min-height:32px}
+.ph{width:412px;height:915px;background:#fafafa;border-radius:40px;border:10px solid #111;box-shadow:0 20px 50px #0005;overflow:hidden;position:relative;font-size:13px;color:#18181b;--sf:#fff;--ln:#e4e4e7;--mu:#71717a;--tx:#18181b}
+.ph.dk{background:#09090b;color:#fafafa;--sf:#18181b;--ln:#27272a;--mu:#a1a1aa;--tx:#fafafa}
+.sb{height:24px;font-size:10px;padding:5px 16px;color:var(--mu);display:flex;justify-content:space-between}
+.top{display:flex;align-items:center;height:52px;padding:0 8px 0 16px;font-size:22px}
+.top b{color:#5B21B6}.dk .top b{color:#a1a1aa}
+.top .ic{margin-left:auto;display:flex;gap:16px;font-size:16px;color:var(--mu);padding-right:8px}
+.lbl{font-size:12px;color:var(--mu);padding:14px 16px 4px;font-weight:500}
+.lbl.red{color:#b91c1c}.dk .lbl.red{color:#f87171}
+.row{display:flex;align-items:center;gap:14px;padding:10px 16px;min-height:56px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.cb{width:18px;height:18px;border-radius:3px;border:2px solid var(--mu);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700}
+.cb.on{background:var(--tx);border-color:var(--tx);color:var(--sf)}
+.t{font-size:15px}.s{font-size:12px;color:var(--mu);margin-top:1px}.s.red{color:#b91c1c}
+.done .t{text-decoration:line-through;color:#a1a1aa}
+.rt{margin-left:auto;white-space:nowrap;font-size:13px;color:var(--mu)}
+.fab{position:absolute;left:16px;right:16px;bottom:16px;height:52px;border-radius:26px;background:var(--tx);color:var(--sf);display:flex;align-items:center;padding:0 20px;gap:12px;font-size:14px;opacity:.95}
+.snack{position:absolute;left:12px;right:12px;bottom:80px;background:#27272a;color:#fafafa;border-radius:6px;padding:14px 16px;display:flex;justify-content:space-between;font-size:13px}
+.snack b{color:#C4B5FD;font-weight:500}
+.dim{position:absolute;inset:0;background:#0000007a}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:28px 28px 0 0;padding:10px 16px 16px}
+.h{width:32px;height:4px;background:#a1a1aa;border-radius:2px;margin:0 auto 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;border:1px solid #a1a1aa66;border-radius:8px;padding:0 12px;font-size:13px;display:flex;align-items:center;gap:6px}
+.chip.on{background:#18181b;color:#fff;border-color:#18181b}
+.btn{height:40px;border-radius:20px;background:#5B21B6;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 24px;font-weight:500;font-size:14px}
+.btn.off{background:#e4e4e7;color:#a1a1aa}
+.tbtn{color:#5B21B6;font-weight:500;font-size:14px;padding:10px 12px}
+.dlg{position:absolute;left:14px;right:14px;background:#f4f4f5;border-radius:28px;padding:22px}
+.dlg h3{font-size:22px;font-weight:400;margin:10px 0 14px}
+.acts{display:flex;justify-content:flex-end;gap:4px;margin-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;row-gap:4px}
+.cal span{height:28px;line-height:28px;border-radius:50%;width:28px;margin:auto}
+.cal .w{color:#71717a;font-size:11px}
+.cal .x{color:#c4c4c8}.cal .tdy{border:1px solid #5B21B6;color:#5B21B6}.cal .sel{background:#5B21B6;color:#fff}
+.dial{width:220px;height:220px;border-radius:50%;background:#e4e4e7;margin:12px auto;position:relative}
+.dial i{position:absolute;font-style:normal;font-size:14px;width:32px;height:32px;line-height:32px;text-align:center;margin:-16px}
+.field{border:1px solid #a1a1aa;border-radius:4px;padding:12px;font-size:15px;margin-top:6px}
+.banner{margin:4px 16px 4px;background:#fef3c7;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;display:flex;gap:10px;align-items:center}
+.banner b{margin-left:auto;font-weight:500;white-space:nowrap}
+.note{font-size:11px;color:#3f3f46;font-weight:400}
+.wrap:nth-child(1),.wrap:nth-child(3),.wrap:nth-child(9),.wrap:nth-child(10),.wrap:nth-child(11),.wrap:nth-child(12),.wrap:nth-child(2),.wrap:nth-child(8){display:none}.sb{height:34px;font-size:13px;padding:10px 22px}.ph:after{content:"";position:absolute;bottom:8px;left:50%;width:110px;height:4px;margin-left:-55px;border-radius:2px;background:#18181b88}.ph:before{content:"";position:absolute;top:12px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#111;z-index:9}.cap{font-size:15px}</style></head><body>
+
+<!-- 1 ICON -->
+<div class="wrap"><div class="cap">1 · Icon: bell only (readable at 48dp) · full art on splash/Play Store</div>
+<div class="ph" style="background:linear-gradient(#334155,#0f172a)"><div class="sb" style="color:#e2e8f0"><span>9:41</span><span>🔔 ▮▮ 85%</span></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:24px 14px;color:#f1f5f9;font-size:11px;text-align:center">
+<div><div style="width:54px;height:54px;border-radius:50%;background:#475569;margin:0 auto 5px"></div>Phone</div>
+<div><div style="width:54px;height:54px;border-radius:50%;background:#475569;margin:0 auto 5px"></div>Clock</div>
+<div><div style="width:54px;height:54px;border-radius:50%;overflow:hidden;margin:0 auto 5px;background:#111827"><img src="icon-source.webp" style="width:150px;margin:-34px 0 0 -42px"></div>nudge</div>
+<div><div style="width:54px;height:54px;border-radius:50%;background:#475569;margin:0 auto 5px"></div>Maps</div></div>
+<div style="text-align:center;color:#cbd5e1;font-size:11px;line-height:1.6;margin-top:40px">
+<div style="display:flex;justify-content:center;gap:22px;align-items:end">
+<div><div style="width:96px;height:96px;border-radius:24px;overflow:hidden;background:#111827"><img src="icon-source.webp" style="width:260px;margin:-58px 0 0 -72px"></div>Launcher</div>
+<div><div style="width:96px;height:96px;border-radius:24px;overflow:hidden"><img src="icon-source.webp" style="width:96px"></div>Play Store</div></div>
+<div style="margin-top:18px">Status bar / themed icon:<br><span style="font-size:22px">🔔</span> white bell outline</div></div></div></div>
+
+<!-- 2 ONBOARD -->
+<div class="wrap"><div class="cap">2 · First open: one welcome screen → Android permission dialog</div>
+<div class="ph"><div class="sb"><span>9:41</span></div>
+<div style="padding:40px 24px 0;text-align:center"><img src="icon-source.webp" style="width:150px;border-radius:34px">
+<div style="font-size:24px;margin-top:22px">Reminders that ring<br>on time</div>
+<div style="color:#71717a;margin-top:10px;font-size:14px;line-height:1.4">nudge needs notifications to remind you. Nothing else.</div></div>
+<div class="dim"></div>
+<div class="dlg" style="bottom:24px;text-align:center"><div style="font-size:22px">🔔</div><h3 style="font-size:18px">Allow <b>nudge</b> to send you notifications?</h3>
+<div style="display:flex;flex-direction:column;gap:8px"><div class="btn">Allow</div><div class="tbtn">Don't allow</div></div></div></div></div>
+
+<!-- 3 EMPTY -->
+<div class="wrap"><div class="cap">3 · Empty home after Allow · one clear action</div>
+<div class="ph"><div class="sb"><span>9:41</span></div>
+<div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div style="text-align:center;margin-top:150px"><div style="font-size:40px">🔔</div>
+<div style="font-size:17px;margin-top:10px">No reminders yet</div>
+<div style="color:#71717a;font-size:13px;margin-top:4px">Tap below and type what to remember</div></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+<!-- 4 COMPOSER -->
+<div class="wrap"><div class="cap">4 · Composer sheet (kept, you liked it) · chips + "Date &amp; time"</div>
+<div class="ph"><div class="dim"></div><div class="sheet" style="bottom:250px;border-radius:28px 28px 0 0"><div class="h"></div>
+<div style="font-size:20px">Pay electricity bill<span style="color:#5B21B6">|</span></div>
+<div class="lbl" style="padding:16px 0 6px">When</div>
+<div class="chips"><span class="chip">In 1 hour</span><span class="chip on">Today 6 PM</span><span class="chip">Tomorrow 9 AM</span><span class="chip">📅 Date &amp; time</span></div>
+<div class="lbl" style="padding:14px 0 6px">Repeat</div>
+<div class="chips"><span class="chip on">Once</span><span class="chip">Daily</span><span class="chip">Sun–Thu</span><span class="chip">Weekly</span><span class="chip">More…</span></div>
+<div style="display:flex;align-items:center;margin-top:16px;border-top:1px solid #e4e4e7;padding-top:12px"><div><div style="font-weight:500">Today, 6:00 PM</div><div class="s">Once</div></div><span style="margin-left:auto;color:#16a34a;font-size:18px;padding:0 14px">💬</span><div class="btn">Save</div></div></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:250px;background:#d4d4d8;display:flex;align-items:center;justify-content:center;color:#71717a">keyboard</div></div></div>
+
+<!-- 5 DATE -->
+<div class="wrap"><div class="cap">5 · Date: standard Android calendar dialog (same as Google Calendar)</div>
+<div class="ph"><div class="dim"></div><div class="dlg" style="top:90px"><div class="s">Select date</div><h3>Wed, Dec 16</h3>
+<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><b style="font-weight:500">December 2026 ▾</b><span>‹ &nbsp; ›</span></div>
+<div class="cal"><span class="w">S</span><span class="w">M</span><span class="w">T</span><span class="w">W</span><span class="w">T</span><span class="w">F</span><span class="w">S</span>
+<span></span><span></span><span class="x">1</span><span class="x">2</span><span class="x">3</span><span class="x">4</span><span class="x">5</span>
+<span class="x">6</span><span class="x">7</span><span class="x">8</span><span class="x">9</span><span class="x">10</span><span class="x">11</span><span class="x">12</span>
+<span class="x">13</span><span class="x">14</span><span class="tdy">15</span><span class="sel">16</span><span>17</span><span>18</span><span>19</span>
+<span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+<span>27</span><span>28</span><span>29</span><span>30</span><span>31</span></div>
+<div class="acts"><span class="tbtn">Cancel</span><span class="tbtn">Next</span></div></div>
+<div style="position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;font-size:11px">Past days greyed · "Next" goes straight to time</div></div></div>
+
+<!-- 6 TIME -->
+<div class="wrap"><div class="cap">6 · Time: standard Android clock dial (same as Clock app) · ⌨ to type</div>
+<div class="ph"><div class="dim"></div><div class="dlg" style="top:70px"><div class="s">Select time</div>
+<div style="display:flex;align-items:center;gap:8px;margin:12px 0">
+<span style="font-size:46px;background:#ede9fe;color:#5B21B6;border-radius:8px;padding:0 12px">9</span><span style="font-size:46px">:</span><span style="font-size:46px;background:#e4e4e7;border-radius:8px;padding:0 10px">30</span>
+<div style="margin-left:6px;border:1px solid #a1a1aa;border-radius:8px;font-size:13px;overflow:hidden"><div style="padding:8px 10px;background:#ede9fe;color:#5B21B6">AM</div><div style="padding:8px 10px">PM</div></div></div>
+<div class="dial"><i style="left:110px;top:22px">12</i><i style="left:154px;top:34px">1</i><i style="left:186px;top:66px">2</i><i style="left:198px;top:110px">3</i><i style="left:186px;top:154px">4</i><i style="left:154px;top:186px">5</i><i style="left:110px;top:198px">6</i><i style="left:66px;top:186px">7</i><i style="left:34px;top:154px">8</i>
+<i style="left:22px;top:110px;background:#5B21B6;color:#fff;border-radius:50%">9</i><i style="left:34px;top:66px">10</i><i style="left:66px;top:34px">11</i>
+<div style="position:absolute;left:38px;top:109px;width:72px;height:2px;background:#5B21B6"></div><div style="position:absolute;left:106px;top:106px;width:8px;height:8px;border-radius:50%;background:#5B21B6"></div></div>
+<div class="acts"><span style="margin-right:auto;font-size:18px;padding:8px">⌨</span><span class="tbtn">Back</span><span class="tbtn">OK</span></div></div></div></div>
+
+<!-- 7 HOME -->
+<div class="wrap"><div class="cap">7 · Home: Missed on top · standard list rows + checkbox · time on right</div>
+<div class="ph"><div class="sb"><span>9:41</span></div><div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div class="lbl red">Missed</div>
+<div class="row"><span class="cb"></span><div><div class="t">Take medicine</div><div class="s red">Yesterday</div></div><span class="rt" style="color:#b91c1c">10:00 PM</span></div>
+<div class="lbl">Today</div>
+<div class="row"><span class="cb"></span><div><div class="t">Call mom</div><div class="s">💬 WhatsApp</div></div><span class="rt">11:00 AM</span></div>
+<div class="row"><span class="cb"></span><div><div class="t">Pay electricity bill</div></div><span class="rt">6:00 PM</span></div>
+<div class="lbl">Tomorrow</div>
+<div class="row"><span class="cb"></span><div><div class="t">Gym</div><div class="s">↻ Sun–Thu</div></div><span class="rt">7:00 AM</span></div>
+<div class="lbl">Later</div>
+<div class="row"><span class="cb"></span><div><div class="t">Renew iqama</div><div class="s">Fri, Jan 8</div></div><span class="rt">9:00 AM</span></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+<!-- 8 TICK -->
+<div class="wrap"><div class="cap">8 · Tick: strike-through + Undo (Google Tasks pattern) · gone after snackbar</div>
+<div class="ph"><div class="sb"><span>9:41</span></div><div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div class="lbl">Today</div>
+<div class="row"><span class="cb"></span><div><div class="t">Call mom</div><div class="s">💬 WhatsApp</div></div><span class="rt">11:00 AM</span></div>
+<div class="row done"><span class="cb on">✓</span><div><div class="t">Pay electricity bill</div></div><span class="rt">6:00 PM</span></div>
+<div class="lbl">Tomorrow</div>
+<div class="row"><span class="cb"></span><div><div class="t">Gym</div><div class="s">↻ Sun–Thu</div></div><span class="rt">7:00 AM</span></div>
+<div class="snack"><span>1 completed</span><b>Undo</b></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+<!-- 9 SWIPE -->
+<div class="wrap"><div class="cap">9 · Swipe → Done · swipe ← Later (tap = edit)</div>
+<div class="ph"><div class="sb"><span>9:41</span></div><div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div class="lbl">Today</div>
+<div style="position:relative;height:57px;background:#dcfce7;color:#166534;display:flex;align-items:center;padding-left:20px;font-weight:500">✓ Done
+<div class="row" style="position:absolute;left:110px;right:-110px;top:0;height:57px"><span class="cb"></span><div><div class="t">Call mom</div></div><span class="rt">11:00 AM</span></div></div>
+<div style="position:relative;height:57px;background:#e4e4e7;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;font-weight:500">Later ⏰
+<div class="row" style="position:absolute;left:-110px;right:110px;top:0;height:57px"><span class="cb"></span><div><div class="t">Pay electricity bill</div></div><span class="rt">6:00 PM</span></div></div>
+<div class="row"><span class="cb"></span><div><div class="t">Buy milk</div></div><span class="rt">8:00 PM</span></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+<!-- 10 NOTIF -->
+<div class="wrap"><div class="cap">10 · Notification: Done · Later 15 min · WhatsApp (only if number)</div>
+<div class="ph" style="background:#1f2937"><div class="sb" style="color:#e5e7eb"><span>9:41</span><span>🔔</span></div>
+<div style="margin:16px 10px;background:#f4f4f5;border-radius:22px;padding:14px 16px">
+<div style="font-size:11px;color:#52525b">🔔 nudge · now</div><div style="font-size:15px;font-weight:500;margin-top:4px">Call mom</div><div class="s">11:00 AM</div>
+<div style="display:flex;gap:18px;margin-top:12px;color:#5B21B6;font-weight:500;font-size:13px"><span>Done</span><span>Later · 15 min</span><span>WhatsApp</span></div></div>
+<div style="margin:0 10px;background:#f4f4f5;border-radius:22px;padding:14px 16px">
+<div style="font-size:11px;color:#52525b">🔔 nudge · 2 min ago</div><div style="font-size:15px;font-weight:500;margin-top:4px">Gym</div><div class="s">7:00 AM · Sun–Thu</div>
+<div style="display:flex;gap:18px;margin-top:12px;color:#5B21B6;font-weight:500;font-size:13px"><span>Done</span><span>Later · 15 min</span></div></div>
+<div style="color:#9ca3af;font-size:11px;padding:16px">Tap the notification → "Remind me again" sheet (10 min, 30 min, 1 h, Tonight, Tomorrow, Pick)</div></div></div>
+
+<!-- 11 DENIED -->
+<div class="wrap"><div class="cap">11 · If you tapped "Don't allow": banner, never fake "Missed"</div>
+<div class="ph"><div class="sb"><span>9:41</span></div><div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div class="banner">🔕 Notifications are off. Reminders can't ring.<b>Turn on</b></div>
+<div class="lbl">Today</div>
+<div class="row"><span class="cb"></span><div><div class="t">Pay electricity bill</div></div><span class="rt">6:00 PM</span></div>
+<div class="lbl">Tomorrow</div>
+<div class="row"><span class="cb"></span><div><div class="t">Gym</div><div class="s">↻ Sun–Thu</div></div><span class="rt">7:00 AM</span></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+<!-- 12 DARK -->
+<div class="wrap"><div class="cap">12 · Dark mode (follows phone) · neutral, no violet</div>
+<div class="ph dk"><div class="sb"><span>9:41</span></div><div class="top">nudge<b>.</b><span class="ic">🔍 ⚙︎</span></div>
+<div class="lbl red">Missed</div>
+<div class="row"><span class="cb"></span><div><div class="t">Take medicine</div><div class="s" style="color:#f87171">Yesterday</div></div><span class="rt" style="color:#f87171">10:00 PM</span></div>
+<div class="lbl">Today</div>
+<div class="row"><span class="cb"></span><div><div class="t">Call mom</div><div class="s">💬 WhatsApp</div></div><span class="rt">11:00 AM</span></div>
+<div class="row done"><span class="cb on">✓</span><div><div class="t">Pay electricity bill</div></div><span class="rt">6:00 PM</span></div>
+<div class="lbl">Tomorrow</div>
+<div class="row"><span class="cb"></span><div><div class="t">Gym</div><div class="s">↻ Sun–Thu</div></div><span class="rt">7:00 AM</span></div>
+<div class="fab">＋ <span style="opacity:.7">Remind me to…</span><span style="margin-left:auto">🎤</span></div></div></div>
+
+</body></html>

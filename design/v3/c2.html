@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;font-family:Roboto,system-ui,sans-serif}
+body{background:#ebe5dc;padding:24px;display:grid;grid-template-columns:repeat(3,360px);gap:28px}
+.cap{font:600 13px system-ui;margin-bottom:8px;min-height:34px}.cap span{font-weight:400;color:#50463a}
+.ph{--bg:#faf6f0;--sf:#f3ece2;--sf3:#e8dfd1;--pr:#8a5a1f;--tx:#1f1b16;--mu:#50463a;width:360px;height:700px;background:var(--bg);border-radius:40px;border:10px solid #111;overflow:hidden;position:relative;color:var(--tx)}
+.sb{height:34px;font-size:12px;padding:11px 24px;display:flex;justify-content:space-between}
+.app{display:flex;align-items:center;padding:0 12px 0 20px;height:48px;font-size:20px;font-weight:500}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--sf3);display:flex;align-items:center;justify-content:center;margin-left:6px;font-size:16px}
+.hero{font-size:36px;font-weight:500;padding:4px 20px 0}.sub{font-size:14px;color:var(--mu);padding:0 20px 12px}
+.grp{margin:0 12px;display:flex;flex-direction:column;gap:2px}.it{height:58px;background:var(--sf);display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:16px;border-radius:6px}
+.it:first-child{border-radius:22px 22px 6px 6px}.it:last-child{border-radius:6px 6px 22px 22px}.it b{font-size:14px;font-weight:500}
+.bar{position:absolute;left:12px;right:12px;bottom:22px;height:54px;border-radius:27px;background:var(--sf3);display:flex;align-items:center;padding:0 8px 0 18px;color:var(--mu);font-size:15px;gap:6px}
+.bar .sp{flex:1}.bar i{font-style:normal;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+.bar i.hl{background:#fff8;box-shadow:0 0 0 2px var(--pr)}
+.kb{position:absolute;left:0;right:0;bottom:0;height:250px;background:#d9d6df;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px}
+mark{background:#f7dfbb;border-radius:3px}
+.sh{background:#0f1420;color:#ece3d6;padding:12px}
+.nc{background:#e7e4ef;color:#1d1b20;border-radius:22px;padding:14px 16px;margin-top:14px}
+.h{display:flex;align-items:center;gap:8px;font-size:12px;color:#49454f;margin-bottom:8px}
+.h .ic{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px}
+.m{display:flex;gap:12px}.big{width:48px;height:48px;border-radius:50%;background:#141a2b;overflow:hidden}.big img{width:100%}
+.t{font-weight:700;font-size:16px}.s{font-size:14px;color:#49454f}
+.bt{display:flex;gap:6px;margin-top:12px}.bt div{flex:1;height:40px;border-radius:20px;background:#d5d0e0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500}
+.bt div:first-child{background:#8a5a1f;color:#fff}
+.note{font-size:12px;color:#c3b8a8;margin-top:12px;line-height:1.4}
+</style></head><body>
+<div><div class="cap">1A · Notification <span>keep small icon: our bell, bronze circle</span></div><div class="ph sh"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="nc"><div class="h"><span class="ic" style="background:#8a5a1f;color:#fff">🔔</span>nudge · now</div><div class="m"><div class="big"><img src="notif.png"></div><div><div class="t">Call mom</div><div class="s">10:55 AM</div></div></div><div class="bt"><div>Done</div><div>Later 15m</div><div>WhatsApp</div></div></div>
+<div class="note">Header row (small icon + "nudge") is added by Android. It can't be removed; only its look can change.</div></div></div>
+<div><div class="cap">1B · Notification <span>small icon = our bell silhouette, no coloured circle (quietest)</span></div><div class="ph sh"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="nc"><div class="h"><span class="ic" style="color:#49454f;font-size:14px">🔔︎</span>nudge · now</div><div class="m"><div class="big"><img src="notif.png"></div><div><div class="t">Call mom</div><div class="s">10:55 AM</div></div></div><div class="bt"><div>Done</div><div>Later 15m</div><div>WhatsApp</div></div></div>
+<div class="note">Recommended: icon is a plain grey glyph, blends into the header, our art is the only colour.</div></div></div>
+<div><div class="cap">1C · Notification <span>no header at all — heads-up only</span></div><div class="ph sh"><div class="sb"><span>9:41</span><span>85%</span></div>
+<div class="nc"><div class="m"><div class="big"><img src="notif.png"></div><div><div class="t">Call mom</div><div class="s">10:55 AM</div></div></div><div class="bt"><div>Done</div><div>Later 15m</div><div>WhatsApp</div></div></div>
+<div class="note">Only possible with a fully custom layout: Android's header row is always there in the shade, so this works as a floating pop-up only. Not recommended: loses Android's standard look and dark-mode handling.</div></div></div>
+
+<div><div class="cap">2 · Home <span>History + Settings stay top-right; Search moves into the bottom box</span></div><div class="ph"><div class="sb"><span>9:41</span><span>85%</span></div><div class="app">nudge.<div style="margin-left:auto;display:flex"><div class="ib">🕘</div><div class="ib">⚙</div></div></div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div><div class="grp"><div class="it">Call mom<b>10:55 AM</b></div><div class="it">Pay electricity bill<b>10:55 AM</b></div><div class="it">Buy milk<b>10:55 AM</b></div></div>
+<div class="bar">Remind me to…<span class="sp"></span><i>🎤</i><i class="hl">🔍</i></div></div></div>
+<div><div class="cap">3 · Tap 🔍 <span>box becomes search, results filter live, ✕ goes back</span></div><div class="ph"><div class="sb"><span>9:41</span><span>85%</span></div><div class="app">nudge.<div style="margin-left:auto;display:flex"><div class="ib">🕘</div><div class="ib">⚙</div></div></div>
+<div class="hero">Search</div><div class="sub">2 results</div><div class="grp"><div class="it"><span>Pay <mark>elec</mark>tricity bill</span><b>10:55 AM</b></div><div class="it"><span>Call <mark>elec</mark>trician</span><b>Tomorrow</b></div></div>
+<div class="kb">keyboard</div>
+<div class="bar" style="bottom:262px;background:#fff;box-shadow:0 0 0 2px var(--pr)"><span style="font-size:18px">🔍</span><span style="color:#1f1b16">elec|</span><span class="sp"></span><i style="background:var(--sf3)">✕</i></div></div></div>
+<div><div class="cap">Normal again <span>✕ or back → same bottom box as screen 2</span></div><div class="ph"><div class="sb"><span>9:41</span><span>85%</span></div><div class="app">nudge.<div style="margin-left:auto;display:flex"><div class="ib">🕘</div><div class="ib">⚙</div></div></div>
+<div class="hero">Today</div><div class="sub">Wed 16 Dec · 3 left</div><div class="grp"><div class="it">Call mom<b>10:55 AM</b></div><div class="it">Pay electricity bill<b>10:55 AM</b></div><div class="it">Buy milk<b>10:55 AM</b></div></div>
+<div class="bar">Remind me to…<span class="sp"></span><i>🎤</i><i>🔍</i></div></div></div>
+</body></html>
