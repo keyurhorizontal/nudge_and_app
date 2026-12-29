@@ -91,4 +91,12 @@ class TextTest {
         assertEquals("Hi, quick reminder: Pay rent on tomorrow at 1:00 PM.", fillTemplate(DEFAULT_TEMPLATE, null, "Pay rent", "tomorrow", "1:00 PM"))
         assertEquals("Hi Ahmed, quick reminder: X on today at 9:00 AM.", fillTemplate(DEFAULT_TEMPLATE, "Ahmed", "X", "today", "9:00 AM"))
     }
+
+    @Test fun firstRingIsNeverInThePast() {
+        val now = java.time.LocalDateTime.of(2026, 12, 28, 15, 0)
+        val r = RepeatRule(unit = RUnit.DAY, times = listOf(8 * 60), startDay = now.toLocalDate().toEpochDay())
+        assertEquals(now.toLocalDate().plusDays(1).atTime(8, 0), r.firstFrom(now.toLocalDate().atTime(8, 0), now))
+        val evening = r.copy(times = listOf(20 * 60))
+        assertEquals(now.toLocalDate().atTime(20, 0), evening.firstFrom(now.toLocalDate().atTime(20, 0), now))
+    }
 }

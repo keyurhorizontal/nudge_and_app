@@ -13,13 +13,18 @@ import androidx.annotation.RawRes
 import app.nudge.R
 
 /**
- * Reminder tones. A tone key is one of the built-in keys, [SILENT], or "uri:<content uri>" for a phone tone.
+ * Reminder tones. A tone key is a built-in key, optionally with its length ("bell" plays once, "bell@10" for 10 seconds),
+ * [SILENT], or "uri:<content uri>" for a phone tone.
  *
  * Android fixes a channel's sound and vibration once it is created, so every (tone, vibrate) pair gets its own
  * channel; unused ones are deleted by [cleanup].
  */
 object Tones {
-    data class Tone(val key: String, val name: String, val note: String, @RawRes val res: Int)
+    /** [every] = seconds between repeats when made longer, [tail] = how long one takes to fade. */
+    data class Tone(val key: String, val name: String, val note: String, @RawRes val res: Int, val every: Double, val tail: Double, val rising: Boolean = false)
+
+    val SECS = 3..30
+    const val DEFAULT_SECS = 10
 
     const val DEFAULT = "bell"
     const val SILENT = "silent"
@@ -28,30 +33,41 @@ object Tones {
     private const val LEGACY = "reminders"
 
     val BUILT_IN = listOf(
-        Tone("bell", "Temple bell", "Default · 2 s", R.raw.tone_bell),
-        Tone("chime", "Soft chime", "1 s", R.raw.tone_chime),
-        Tone("knock", "Wood knock", "Short, quiet", R.raw.tone_knock),
-        Tone("two", "Two notes", "1 s", R.raw.tone_two),
-        Tone("rise", "Rising bells", "Gets louder · 4 s", R.raw.tone_rise),
+        Tone("bell", "Temple bell", "Default", R.raw.tone_bell, 2.2, 2.6),
+        Tone("chime", "Soft chime", "", R.raw.tone_chime, 1.5, 1.3),
+        Tone("knock", "Wood knock", "Quiet", R.raw.tone_knock, 1.2, .45),
+        Tone("two", "Two notes", "", R.raw.tone_two, 1.8, 1.4),
+        Tone("rise", "Rising bells", "Gets louder", R.raw.tone_rise, 3.0, 2.6, rising = true),
     )
 
     fun phoneKey(uri: Uri) = PHONE + uri
     fun isPhone(key: String) = key.startsWith(PHONE)
 
+    /** The key without its length. */
+    fun base(key: String) = if (isPhone(key)) key else key.substringBefore('@')
+    /** The chosen length, or null when it just plays once (as before lengths existed), is silent or a phone tone. */
+    fun secs(key: String): Int? = if (isPhone(key) || '@' !in key) null else key.substringAfter('@').toIntOrNull()?.takeIf { it in SECS }
+    fun withSecs(key: String, secs: Int) = "${base(key)}@$secs"
+    private fun builtIn(key: String) = BUILT_IN.firstOrNull { it.key == base(key) } ?: BUILT_IN.first()
+
+    /** How long a built-in tone really plays, for the progress line. */
+    fun playSeconds(key: String): Double = builtIn(key).let { t -> secs(key)?.let { ToneMix.seconds(it, t.every, t.tail) } ?: t.tail }
+
     fun uri(ctx: Context, key: String): Uri? = when {
         key == SILENT -> null
         isPhone(key) -> Uri.parse(key.removePrefix(PHONE))
         // By name, not number: numeric resource ids can change between builds, and Android stores this uri in the channel.
-        else -> (BUILT_IN.firstOrNull { it.key == key } ?: BUILT_IN.first()).let {
+        secs(key) != null -> Uri.parse("${ContentResolver.SCHEME_CONTENT}://${ctx.packageName}.tones/${builtIn(key).key}/${secs(key)}")
+        else -> builtIn(key).let {
             Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${ctx.packageName}/raw/${ctx.resources.getResourceEntryName(it.res)}")
         }
     }
 
-    /** "Temple bell", "Silent", or the phone tone's own title. */
+    /** "Temple bell · 10 s", "Silent", or the phone tone's own title. */
     fun label(ctx: Context, key: String): String = when {
         key == SILENT -> "Silent"
         isPhone(key) -> runCatching { RingtoneManager.getRingtone(ctx, uri(ctx, key))?.getTitle(ctx) }.getOrNull() ?: "Phone tone"
-        else -> (BUILT_IN.firstOrNull { it.key == key } ?: BUILT_IN.first()).name
+        else -> builtIn(key).name + (secs(key)?.let { " · $it s" } ?: "")
     }
 
     private val PATTERNS = mapOf(1 to longArrayOf(0, 250, 150, 250), 2 to longArrayOf(0, 700, 300, 700, 300, 700))

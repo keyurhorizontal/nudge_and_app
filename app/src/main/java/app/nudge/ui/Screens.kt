@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,12 +67,12 @@ private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable RowS
     }
 }
 
-/** Matched words get an accent underline. */
+/** Matched words are marked in gold. */
 @Composable
 private fun highlighted(title: String, hits: Set<String>): AnnotatedString = buildAnnotatedString {
     Regex("\\S+|\\s+").findAll(title).forEach { m ->
         val w = words(m.value).firstOrNull()
-        if (w != null && w in hits) withStyle(SpanStyle(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)) { append(m.value) }
+        if (w != null && w in hits) withStyle(SpanStyle(color = P.acc, background = P.acc.copy(alpha = .2f))) { append(m.value) }
         else append(m.value)
     }
 }
@@ -87,12 +87,14 @@ fun SearchScreen(vm: AppViewModel) {
     val now by vm.now.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     var q by rememberSaveableString()
-    var f by remember { mutableStateOf("All") }
+    val notes by vm.notes.collectAsStateWithLifecycle()
+    val today = now.toLocalDate()
+    var f by rememberSaveable { mutableStateOf(if (vm.searchFrom == Screen.NOTES) "Notes" else "All") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(100); runCatching { focus.requestFocus() } }
 
     val rs = remember(list, q, f) {
-        if (f == "Done") emptyList() else list.filter { f == "All" || (f == "Repeating" && it.rule != null) || (f == "WhatsApp" && it.phone != null) }
+        if (f == "Done" || f == "Notes") emptyList() else list.filter { f == "All" || (f == "Repeating" && it.rule != null) || (f == "WhatsApp" && it.phone != null) }
             .map { it to fuzzy(q, it.title, (it.repeat?.shortLabel(s.workMask, s.weekendMask) ?: "") + " " + (it.phone ?: "").filter(Char::isDigit)) }
             .filter { it.second.score > 0 }.sortedWith(compareByDescending<Pair<app.nudge.data.Reminder, Match>> { it.second.score }.thenBy { it.first.at })
     }
@@ -100,25 +102,51 @@ fun SearchScreen(vm: AppViewModel) {
         if (f != "All" && f != "Done") emptyList() else done.map { it to fuzzy(q, it.title) }.filter { it.second.score > 0 }.sortedByDescending { it.second.score }
     }
 
-    androidx.activity.compose.BackHandler { vm.screen.value = Screen.HOME }
+    val noteWords = remember(notes) { notes.map { it to NoteWords(it.title, it.body, it.date) } }
+    val ns = remember(noteWords, q, f, today) {
+        if (f != "All" && f != "Notes") emptyList() else noteWords.map { (n, w) -> n to w.match(q, today) }.filter { it.second.score > 0 }.sortedByDescending { it.second.score }
+    }
+
+    fun close() { vm.screen.value = vm.searchFrom }
+    androidx.activity.compose.BackHandler { close() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("All", "Repeating", "WhatsApp", "Done").forEach { Pill(it, selected = f == it, small = true) { f = it } }
+            listOf("All", "Notes", "Repeating", "WhatsApp", "Done").forEach { Pill(it, selected = f == it, small = true) { f = it } }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {
-            if (rs.isNotEmpty()) item { Label("Reminders", Modifier.padding(bottom = 6.dp)) }
-            items(rs, key = { "r" + it.first.id }) { (r, m) ->
-                Box(Modifier.padding(bottom = 6.dp)) {
-                    ReminderRow(r, r.at <= now.millis(), true, now, s.workMask, s.weekendMask, false,
-                        Modifier.clickable { vm.editDraft(r) }, { vm.markDone(r.id) },
-                        titleText = { Text(highlighted(r.title, m.hits), color = P.tx, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) })
+        val row = Modifier.padding(horizontal = 12.dp).padding(bottom = 2.dp)
+        fun androidx.compose.foundation.lazy.LazyListScope.noteRows() {
+            if (ns.isNotEmpty()) item(key = "hn") { GroupHeader("Notes", "${ns.size}") }
+            itemsIndexed(ns, key = { _, x -> "n" + x.first.id }) { i, (n, m) ->
+                val recent = today.toEpochDay() - n.day in 0..7
+                NoteRow(n, m.hits, showMonth = !recent, groupShape(i, ns.size), row, ago = agoText(n.date, today)) { vm.openNote(n) }
+            }
+        }
+        // Results change above what is showing, so go back to the best match each time.
+        val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+        var last by rememberSaveable { mutableStateOf("$f|$q") }
+        LaunchedEffect(f, q) { if (last != "$f|$q") { last = "$f|$q"; scroll.scrollToItem(0) } }
+        LazyColumn(Modifier.weight(1f), state = scroll, contentPadding = PaddingValues(bottom = 16.dp)) {
+            // While looking for something notes come first; before typing, reminders do.
+            if (q.isNotBlank()) noteRows()
+            if (rs.isNotEmpty()) item(key = "hr") { GroupHeader("Reminders", "${rs.size}") }
+            itemsIndexed(rs, key = { _, x -> "r" + x.first.id }) { i, (r, m) ->
+                Box(row) {
+                    val missed = r.at <= now.millis()
+                    val kind = dateGroup(r.time.toLocalDate(), today).kind
+                    val tile = !missed && kind != GroupKind.TODAY && kind != GroupKind.TOMORROW
+                    ReminderRow(r, missed, !tile, now, s.workMask, s.weekendMask, false,
+                        Modifier.clickable { vm.editDraft(r) }, shape = groupShape(i, rs.size),
+                        // No month heading here, so the tile shows the month itself.
+                        group = if (!tile) null else if (kind == GroupKind.WEEK) kind else GroupKind.YEAR,
+                        titleText = { Text(highlighted(r.title, m.hits), color = P.tx, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) })
                 }
             }
-            if (ds.isNotEmpty()) item { Label("Done", Modifier.padding(top = 8.dp, bottom = 6.dp)) }
-            items(ds, key = { "d" + it.first.id }) { (d, m) -> DoneRow(d, m.hits, true) { vm.restoreFromHistory(d) } }
-            if (rs.isEmpty() && ds.isEmpty()) item {
-                val what = when (f) { "All" -> ""; "WhatsApp" -> "WhatsApp "; else -> f.lowercase() + " " }
-                Text(if (q.isBlank()) "No ${what}reminders yet" else "No ${what}reminders match “$q”", color = P.mu,
+            if (q.isBlank()) noteRows()
+            if (ds.isNotEmpty()) item(key = "hd") { GroupHeader("Done", "${ds.size}") }
+            itemsIndexed(ds, key = { _, x -> "d" + x.first.id }) { i, (d, m) -> DoneRow(d, m.hits, true, row, groupShape(i, ds.size)) { vm.restoreFromHistory(d) } }
+            if (rs.isEmpty() && ds.isEmpty() && ns.isEmpty()) item(key = "none") {
+                val what = when (f) { "All" -> "reminders or notes"; "Notes" -> "notes"; "WhatsApp" -> "WhatsApp reminders"; else -> f.lowercase() + " reminders" }
+                Text(if (q.isBlank()) "No $what yet" else "No $what match “$q”", color = P.mu,
                     modifier = Modifier.fillMaxWidth().padding(top = 40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
@@ -127,9 +155,9 @@ fun SearchScreen(vm: AppViewModel) {
                 Icon(Icons.Default.Search, null, tint = P.mu, modifier = Modifier.size(22.dp))
                 BasicTextField(q, { q = it }, singleLine = true, textStyle = TextStyle(color = P.tx, fontSize = 15.sp), cursorBrush = SolidColor(P.acc),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus).semantics { contentDescription = "Search reminders" },
-                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search reminders", color = P.mu, fontSize = 15.sp); inner() } })
-                RoundIcon("Close search", Icons.Default.Close, tint = P.mu, border = false) { vm.screen.value = Screen.HOME }
+                    modifier = Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus).semantics { contentDescription = "Search reminders and notes" },
+                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text(if (f == "Notes") "Search notes: a word or a date" else "Search reminders and notes", maxLines = 1, color = P.mu, fontSize = 15.sp); inner() } })
+                RoundIcon("Close search", Icons.Default.Close, tint = P.mu, border = false) { close() }
             }
         }
     }
@@ -138,43 +166,120 @@ fun SearchScreen(vm: AppViewModel) {
 @Composable
 private fun rememberSaveableString() = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
+/** A finished reminder: green tick, normal readable text, Restore. */
 @Composable
-private fun DoneRow(d: DoneItem, hits: Set<String>, showDay: Boolean, onRestore: () -> Unit) {
+private fun DoneRow(d: DoneItem, hits: Set<String>, showDay: Boolean, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(22.dp), onRestore: () -> Unit) {
     val t = d.doneAt.ldt()
     Row(
-        Modifier.padding(bottom = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.sf).border(1.dp, P.ln, RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(P.sf).padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(22.dp).clip(CircleShape).background(P.s2), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Check, null, tint = P.mu, modifier = Modifier.size(14.dp))
+        DoneTick()
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+            Text(highlighted(d.title, hits), color = P.tx, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                Text((if (showDay) "Done " + relDayLower(t.toLocalDate()) + " " else "") + fmtTime(t), color = P.mu, fontSize = 13.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (d.phone != null) WhatsAppTag()
+            }
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(highlighted(d.title, hits), color = P.mu, fontSize = 14.sp, textDecoration = TextDecoration.LineThrough, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Done " + (if (showDay) relDayLower(t.toLocalDate()) + " " else "") + fmtTime(t), color = P.mu, fontSize = 12.sp)
-        }
-        Pill("Restore", small = true, outlined = true, leadingRes = R.drawable.ic_undo, onClick = onRestore)
+        Pill("Restore", small = true, outlined = true, leadingRes = R.drawable.ic_undo, color = P.acc,
+            modifier = Modifier.semantics { contentDescription = "Restore: ${d.title}" }, onClick = onRestore)
     }
 }
 
 /* ------------------------------ History ------------------------------ */
 
+/** Same look as home: bell art, big title, rounded groups per day. */
 @Composable
 fun HistoryScreen(vm: AppViewModel) {
     val done by vm.done.collectAsStateWithLifecycle()
+    val now by vm.now.collectAsStateWithLifecycle()
+    BellBackdrop()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TopBar("Done", { vm.screen.value = Screen.HOME }) {
-            if (done.isNotEmpty()) Pill("Clear all", small = true) { vm.clearHistory() }
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            TonalIcon("Back", Icons.Default.ArrowBack) { vm.screen.value = Screen.HOME }
+            Text(nudgeLogo(), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = P.tx, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            if (done.isNotEmpty()) Pill("Clear all", color = P.miss, bg = if (P.dark) Color(0x14FFFFFF) else P.s2) { vm.askClearHistory() }
         }
-        Label("Done items clear after 30 days. Restore puts one back as a new reminder.", Modifier.padding(horizontal = 16.dp))
-        if (done.isEmpty()) Text("Nothing done yet.", color = P.mu, modifier = Modifier.fillMaxWidth().padding(top = 60.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 110.dp)) {
+            item(key = "hero") {
+                Column(Modifier.padding(start = 20.dp, top = 4.dp, bottom = 4.dp)) {
+                    Text("Done", color = P.tx, fontSize = 36.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp)
+                    Text(if (done.isEmpty()) "Finished reminders are kept for 30 days" else "${done.size} done · kept for 30 days", color = P.mu, fontSize = 14.sp)
+                }
+            }
+            if (done.isEmpty()) item(key = "empty") {
+                Text("Nothing done yet", color = P.mu, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(top = 120.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             done.groupBy { it.doneAt.ldt().toLocalDate() }.forEach { (day, items) ->
-                item(key = "h$day") { Label(relDay(day), Modifier.padding(top = 8.dp, bottom = 6.dp)) }
-                items(items, key = { it.id }) { d -> DoneRow(d, emptySet(), false) { vm.restoreFromHistory(d) } }
+                item(key = "h$day") { GroupHeader(relDay(day, now.toLocalDate()), "${items.size}") }
+                itemsIndexed(items, key = { _, d -> d.id }) { i, d ->
+                    DoneRow(d, emptySet(), false, Modifier.padding(horizontal = 12.dp).padding(bottom = 2.dp), groupShape(i, items.size)) { vm.restoreFromHistory(d) }
+                }
             }
         }
     }
+}
+
+/* ------------------------------ Notes ------------------------------ */
+
+/** Date tile, title and the start of the details. [ago] is shown in search, where there is no date heading. */
+@Composable
+private fun NoteRow(n: app.nudge.data.Note, hits: Set<String>, showMonth: Boolean, shape: RoundedCornerShape, modifier: Modifier, ago: String? = null, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(P.sf).clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+    ) {
+        DateTile(n.date, near = false, showMonth = showMonth)
+        Column(Modifier.weight(1f).padding(start = 13.dp).align(Alignment.CenterVertically)) {
+            Text(highlighted(n.title, hits), color = P.tx, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val body = remember(n.body, hits) { snippet(n.body, hits) }
+            if (ago != null || body.isNotEmpty()) Text(buildAnnotatedString {
+                if (ago != null) append(ago)
+                if (ago != null && body.isNotEmpty()) append(" · ")
+                append(highlighted(body, hits))
+            }, color = P.mu, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+/** Things that happened, newest first. Same look as home and history; nothing here rings. */
+@Composable
+fun NotesScreen(vm: AppViewModel) {
+    val notes by vm.notes.collectAsStateWithLifecycle()
+    val now by vm.now.collectAsStateWithLifecycle()
+    val today = now.toLocalDate()
+    BellBackdrop()
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            TonalIcon("Back", Icons.Default.ArrowBack) { vm.screen.value = Screen.HOME }
+            Text(nudgeLogo(), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = P.tx, modifier = Modifier.weight(1f).padding(start = 6.dp))
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 110.dp)) {
+            item(key = "hero") {
+                Column(Modifier.padding(start = 20.dp, top = 4.dp, bottom = 4.dp)) {
+                    Text("Notes", color = P.tx, fontSize = 36.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp)
+                    Text(if (notes.isEmpty()) "Kept until you delete them" else "${notes.size} ${if (notes.size == 1) "note" else "notes"} · kept until you delete them", color = P.mu, fontSize = 14.sp)
+                }
+            }
+            if (notes.isEmpty()) item(key = "empty") {
+                Column(Modifier.fillMaxWidth().padding(top = 120.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("No notes yet", color = P.tx, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text("Save something that happened and find it later by a word or its date", color = P.mu, fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            notes.groupBy { noteGroup(it.date, today) }.forEach { (g, items) ->
+                item(key = "h_${g.label}") { GroupHeader(g.label, "${items.size}") }
+                itemsIndexed(items, key = { _, n -> n.id }) { i, n ->
+                    NoteRow(n, emptySet(), showMonth = g.kind == GroupKind.YEAR, groupShape(i, items.size), Modifier.padding(horizontal = 12.dp).padding(bottom = 2.dp).animateItem()) { vm.openNote(n) }
+                }
+            }
+        }
+    }
+    Dock(vm, "Write a note…", "a note") { vm.newNote(it) }
 }
 
 /* ------------------------------ Settings ------------------------------ */
@@ -187,7 +292,6 @@ fun SettingsScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var editTpl by remember { mutableStateOf(false) }
     var editCc by remember { mutableStateOf(false) }
-    var confirmImport by remember { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var toneSheet by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -202,8 +306,10 @@ fun SettingsScreen(vm: AppViewModel) {
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) confirmImport = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText() }.getOrNull()
-            ?: run { vm.say("Couldn't read that file"); null }
+        if (uri != null) {
+            val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
+            if (text != null) vm.askImport(text) else vm.say("Couldn't read that file")
+        }
     }
 
     // Live status, re-read when you come back from Android settings.
@@ -221,7 +327,7 @@ fun SettingsScreen(vm: AppViewModel) {
         SetTab("WhatsApp", "Message sent from the reminder", R.drawable.ic_chat),
         SetTab("Alerts", "So reminders ring on time", null, dot = alertsFix > 0),
         SetTab("Look", "Theme", R.drawable.ic_contrast),
-        SetTab("Backup", "Keep your reminders safe", R.drawable.ic_backup, dot = backupFix),
+        SetTab("Backup", "Keep your reminders and notes safe", R.drawable.ic_backup, dot = backupFix),
     )
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -339,13 +445,6 @@ fun SettingsScreen(vm: AppViewModel) {
             confirmButton = { TextButton(enabled = ok, onClick = { vm.saveSettings(s.copy(countryCode = "+" + v.filter(Char::isDigit))); editCc = false }) { Text("Save", color = P.acc) } },
             dismissButton = { TextButton(onClick = { editCc = false }) { Text("Cancel", color = P.mu) } })
     }
-    confirmImport?.let { text ->
-        AlertDialog(onDismissRequest = { confirmImport = null }, containerColor = P.sf,
-            title = { Text("Replace with this backup?", fontSize = 16.sp, color = P.tx) },
-            text = { Text("Your current reminders and history will be replaced by the file's contents.", color = P.mu) },
-            confirmButton = { TextButton(onClick = { vm.importJson(text); confirmImport = null }) { Text("Replace", color = P.miss) } },
-            dismissButton = { TextButton(onClick = { confirmImport = null }) { Text("Cancel", color = P.mu) } })
-    }
 }
 
 private data class SetTab(val name: String, val desc: String, val icon: Int?, val dot: Boolean = false)
@@ -443,7 +542,7 @@ private fun BackupPanel(b: app.nudge.data.BackupStatus.Status, onExport: () -> U
         }
     }
     if (bad) {
-        Note(if (b.kind == BackupStatus.Kind.FULL) "Free up space in Google One. Your reminders are still safe on this phone."
+        Note(if (b.kind == BackupStatus.Kind.FULL) "Free up space in Google One. Your reminders and notes are still safe on this phone."
             else "Check “Backup by Google One” is on, then charge on Wi-Fi tonight.")
         Pill("Open backup settings", outlined = true, modifier = Modifier.padding(top = 4.dp)) { openBackupSettings(ctx) }
     }
@@ -465,7 +564,7 @@ private fun BackupPanel(b: app.nudge.data.BackupStatus.Status, onExport: () -> U
     Spacer(Modifier.height(12.dp))
     MainButton("Export to file", leading = null, onClick = onExport)
     Pill("Import from file", outlined = true, modifier = Modifier.fillMaxWidth(), onClick = onImport)
-    Text("Import replaces current reminders and history.", color = P.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+    Text("Import replaces current reminders, history and notes.", color = P.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** Google's backup screen when it exists, else Android's own settings. */

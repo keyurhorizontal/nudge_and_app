@@ -29,6 +29,9 @@ fun monthShort(m: Int): String = java.time.Month.of(m).getDisplayName(TextStyle.
 fun fmtDate(d: LocalDate): String = "${DAY_SHORT[d.sunIdx()]} ${d.dayOfMonth} ${monthShort(d.monthValue)}" +
     if (d.year != LocalDate.now().year) " ${d.year}" else ""
 
+/** Always with the year: "Mon 28 Dec 2026". */
+fun fullDate(d: LocalDate): String = "${DAY_SHORT[d.sunIdx()]} ${d.dayOfMonth} ${monthShort(d.monthValue)} ${d.year}"
+
 /** "Today" / "Tomorrow" / "Yesterday" / "Tue 22 Dec". */
 fun relDay(d: LocalDate, today: LocalDate = LocalDate.now()): String = when (d.toEpochDay() - today.toEpochDay()) {
     0L -> "Today"; 1L -> "Tomorrow"; -1L -> "Yesterday"; else -> fmtDate(d)

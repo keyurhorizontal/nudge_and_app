@@ -85,6 +85,9 @@ data class RepeatRule(
         return null
     }
 
+    /** First time to ring for a series set to start at [at]: never in the past, or it would not ring at all. */
+    fun firstFrom(at: LocalDateTime, now: LocalDateTime = LocalDateTime.now()): LocalDateTime? = next(maxOf(at.minusSeconds(1), now))
+
     fun toJson(): String = JSONObject().apply {
         put("u", unit.name); put("e", every); put("d", days); put("mm", monthMode.name); put("md", monthDay)
         put("n", nth); put("nd", nthDay); put("ym", yearMonth); put("yd", yearDay)

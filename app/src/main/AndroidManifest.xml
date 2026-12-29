@@ -48,6 +48,12 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Built-in tones at the chosen length. Exported: Android itself plays notification sounds. Read-only, tones only. -->
+        <provider
+            android:name=".notify.ToneProvider"
+            android:authorities="${applicationId}.tones"
+            android:exported="true" />
+
         <receiver android:name=".notify.AlarmReceiver" android:exported="false" />
         <receiver android:name=".notify.ActionReceiver" android:exported="false" />
         <receiver android:name=".notify.BootReceiver" android:exported="true">

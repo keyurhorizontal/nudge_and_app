@@ -58,13 +58,15 @@ import app.nudge.notify.EXTRA_ID
 import app.nudge.notify.Notifier
 import java.time.LocalDateTime
 import android.app.NotificationManager
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.Image
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.unit.Dp
@@ -110,16 +112,18 @@ fun App(vm: AppViewModel) {
     val draft by vm.draft.collectAsStateWithLifecycle()
     val later by vm.laterFor.collectAsStateWithLifecycle()
     val confirm by vm.confirmDelete.collectAsStateWithLifecycle()
+    val ask by vm.ask.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val ctx = LocalContext.current
     val store = remember { app.nudge.data.SettingsStore.get(ctx) }
     var onboarded by rememberSaveable { mutableStateOf(store.onboarded) }
 
     LaunchedEffect(Unit) {
-        for (t in vm.toasts) {
-            snack.currentSnackbarData?.dismiss()
+        // Latest wins: a new message replaces the one showing instead of queueing behind it.
+        vm.toasts.receiveAsFlow().collectLatest { t ->
             val hasUndo = t.undo != null || t.onUndo != null
-            val r = snack.showSnackbar(t.text, actionLabel = if (hasUndo) "Undo" else null, duration = SnackbarDuration.Short)
+            val r = snack.showSnackbar(t.text, actionLabel = if (hasUndo) "Undo" else null,
+                duration = if (hasUndo) SnackbarDuration.Long else SnackbarDuration.Short)
             if (r == SnackbarResult.ActionPerformed) { t.onUndo?.invoke() ?: t.undo?.let { vm.undo(it) } }
         }
     }
@@ -131,6 +135,7 @@ fun App(vm: AppViewModel) {
             Screen.HOME -> HomeScreen(vm)
             Screen.SEARCH -> SearchScreen(vm)
             Screen.HISTORY -> HistoryScreen(vm)
+            Screen.NOTES -> NotesScreen(vm)
             Screen.SETTINGS -> SettingsScreen(vm)
         }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp)) {
@@ -141,7 +146,9 @@ fun App(vm: AppViewModel) {
     draft?.let { EditorSheet(vm, it) }
     later?.let { (id, at) -> LaterSheet(vm, id, at) }
     confirm?.let { DeleteDialog(vm, it) }
-    BackHandler(screen != Screen.HOME) { vm.screen.value = Screen.HOME }
+    ask?.let { AskDialog(vm, it) }
+    // Search handles Back itself: it returns to where it was opened from.
+    BackHandler(screen != Screen.HOME && screen != Screen.SEARCH) { vm.screen.value = Screen.HOME }
 }
 
 /* ------------------------------ First open ------------------------------ */
@@ -170,13 +177,6 @@ private fun Welcome(onDone: () -> Unit) {
 
 /* ------------------------------ Home ------------------------------ */
 
-private enum class Group(val label: String) { MISSED("Missed"), TODAY("Today"), TOMORROW("Tomorrow"), LATER("Later") }
-
-private fun groupOf(r: Reminder, now: LocalDateTime): Group {
-    val d = r.time.toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay()
-    return when { r.at <= now.millis() -> Group.MISSED; d == 0L -> Group.TODAY; d == 1L -> Group.TOMORROW; else -> Group.LATER }
-}
-
 /** Rounded group corners: big on the outside of a group, small between rows (Expressive list). */
 fun groupShape(i: Int, n: Int): RoundedCornerShape {
     val big = 22.dp; val small = 6.dp
@@ -204,40 +204,29 @@ fun HomeScreen(vm: AppViewModel) {
     val sel by vm.selection.collectAsStateWithLifecycle()
     val pending by vm.pendingDone.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val notifOn = notificationsOn()
 
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { vm.newDraft(it.replaceFirstChar { c -> c.uppercase() }) }
-    }
-    val hasVoice = remember {
-        ctx.packageManager.queryIntentActivities(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isNotEmpty()
-    }
     BackHandler(sel.isNotEmpty()) { vm.selection.value = emptySet() }
 
-    Box(Modifier.fillMaxSize()) {
-        androidx.compose.foundation.Image(painterResource(R.drawable.home_art), null, Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(colorStops = arrayOf(
-            0f to P.bg.copy(alpha = if (P.dark) .62f else .55f), .18f to P.bg.copy(alpha = if (P.dark) .74f else .68f),
-            .32f to P.bg.copy(alpha = .95f), .4f to P.bg))))
-    }
+    BellBackdrop()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (sel.isEmpty()) Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(buildLogo(), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = P.tx, modifier = Modifier.weight(1f))
+            Text(nudgeLogo(), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = P.tx, modifier = Modifier.weight(1f))
+            TonalIcon("Notes", res = R.drawable.ic_note) { vm.screen.value = Screen.NOTES }
             TonalIcon("Done history", res = R.drawable.ic_history) { vm.screen.value = Screen.HISTORY }
             TonalIcon("Settings", Icons.Default.Settings) { vm.screen.value = Screen.SETTINGS }
         } else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundIcon("Cancel selection", Icons.Default.Close, border = false) { vm.selection.value = emptySet() }
             Text("${sel.size} selected", fontWeight = FontWeight.Medium, color = P.tx, modifier = Modifier.weight(1f).padding(start = 6.dp))
-            RoundIcon("Mark selected done", Icons.Default.Check, border = false) { vm.bulkDone(sel) }
-            RoundIcon("Delete selected", Icons.Default.Delete, tint = P.miss, border = false) { vm.confirmBulk.value = sel }
+            RoundIcon("Mark selected done", Icons.Default.Check, border = false) { vm.askBulkDone(sel) }
+            RoundIcon("Delete selected", Icons.Default.Delete, tint = P.miss, border = false) { vm.askBulkDelete(sel) }
         }
 
-        val groups = list.groupBy { groupOf(it, now) }
-        val missed = groups[Group.MISSED].orEmpty()
-        val left = groups[Group.TODAY].orEmpty().count { it.id !in pending }
+        val today = now.toLocalDate()
+        val (missed, coming) = list.partition { it.at <= now.millis() }
+        val groups = coming.groupBy { dateGroup(it.time.toLocalDate(), today) }
+        val left = groups.entries.firstOrNull { it.key.kind == GroupKind.TODAY }?.value.orEmpty().count { it.id !in pending }
         // Next reminder within 24 h: highlighted in its own group (no separate card, so it never shows twice).
         val next = list.firstOrNull { it.at > now.millis() && it.id !in pending && it.at - now.millis() <= 24 * 3_600_000L }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 110.dp)) {
@@ -260,19 +249,23 @@ fun HomeScreen(vm: AppViewModel) {
                 MissedStrip(vm, missed, now, s.workMask, s.weekendMask, notifOn, sel, Modifier.animateItem())
             }
             if (list.isEmpty()) item(key = "empty") { EmptyHome() }
-            Group.entries.filter { it != Group.MISSED }.forEach { g ->
-                val items = groups[g].orEmpty()
-                if (items.isNotEmpty()) {
-                    val label = g.label
-                    item(key = "h_$g") {
-                        Text(if (P.dark) label.uppercase() else label, Modifier.padding(start = 24.dp, top = 16.dp, bottom = 6.dp),
-                            fontSize = if (P.dark) 11.sp else 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (P.dark) 1.3.sp else 0.sp,
-                            color = P.mu)
+            if (list.isNotEmpty() && groups.keys.none { it.kind == GroupKind.TODAY }) {
+                item(key = "h_Today") { GroupHeader("Today", accent = true) }
+                item(key = "today_clear") { TodayClear() }
+            }
+            groups.forEach { (g, items) ->
+                    val isToday = g.kind == GroupKind.TODAY
+                    item(key = "h_${g.label}") {
+                        GroupHeader(g.label, accent = isToday, trailing = when (g.kind) {
+                            GroupKind.TODAY -> if (left == 0) "All done" else "$left left"
+                            GroupKind.TOMORROW -> null
+                            else -> "${items.size}"
+                        })
                     }
                     itemsIndexed(items, key = { _, r -> r.id }) { i, r ->
                         SwipeRow(
-                            r, g, now, s.workMask, s.weekendMask, selected = r.id in sel, selecting = sel.isNotEmpty(), pending = r.id in pending,
-                            shape = groupShape(i, items.size), missedStyle = false,
+                            r, g.kind, now, s.workMask, s.weekendMask, selected = r.id in sel, selecting = sel.isNotEmpty(), pending = r.id in pending,
+                            shape = groupShape(i, items.size),
                             upNext = if (r.id == next?.id && sel.isEmpty()) "Up next · in ${countdown(r.at, now)}" else null,
                             modifier = Modifier.animateItem(),
                             onTap = { if (sel.isNotEmpty()) vm.selection.value = sel.toggle(r.id) else vm.editDraft(r) },
@@ -285,61 +278,56 @@ fun HomeScreen(vm: AppViewModel) {
                             onDelete = { vm.confirmDelete.value = r },
                         )
                     }
-                }
             }
         }
     }
 
-    if (sel.isEmpty()) Row(
+    if (sel.isEmpty()) Dock(vm, "Remind me to…", "a reminder") { vm.newDraft(it) }
+}
+
+/** The bar at the bottom of home and Notes: type, speak or search. [onAdd] gets the spoken text, or "" when typing. */
+@Composable
+fun Dock(vm: AppViewModel, hint: String, what: String, onAdd: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onAdd(it.replaceFirstChar { c -> c.uppercase() }) }
+    }
+    val hasVoice = remember {
+        ctx.packageManager.queryIntentActivities(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isNotEmpty()
+    }
+    Row(
         Modifier.fillMaxSize().navigationBarsPadding().imePadding().padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(30.dp))
                 .then(if (P.dark) Modifier.background(Color(0xF01E1E21)).border(1.dp, Color(0x17FFFFFF), RoundedCornerShape(30.dp)) else Modifier.background(P.s2))
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) { vm.newDraft() }.padding(start = 22.dp, end = 6.dp)
-                .semantics { contentDescription = "Add a reminder" },
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onAdd("") }.padding(start = 22.dp, end = 6.dp)
+                .semantics { contentDescription = "Add $what" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Remind me to…", color = P.mu, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            if (hasVoice) RoundIcon("Speak a reminder", res = R.drawable.ic_mic, tint = P.mu, border = false) {
+            Text(hint, color = P.mu, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            if (hasVoice) RoundIcon("Speak $what", res = R.drawable.ic_mic, tint = P.mu, border = false) {
                 voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_PROMPT, "Remind me to…"))
+                    .putExtra(RecognizerIntent.EXTRA_PROMPT, hint))
             }
-            RoundIcon("Search reminders", Icons.Default.Search, tint = P.mu, border = false) { vm.screen.value = Screen.SEARCH }
+            RoundIcon("Search", Icons.Default.Search, tint = P.mu, border = false) { vm.openSearch() }
         }
-    }
-
-    val bulk by vm.confirmBulk.collectAsStateWithLifecycle()
-    bulk?.let { ids ->
-        AlertDialog(onDismissRequest = { vm.confirmBulk.value = null }, containerColor = P.sf,
-            icon = { Icon(Icons.Default.Delete, null, tint = P.miss) },
-            title = { Text("Delete ${ids.size} reminders?", color = P.tx) },
-            text = { Text("Repeating ones stop for good.", color = P.mu) },
-            confirmButton = { TextButton(onClick = { vm.confirmBulk.value = null; vm.bulkDelete(ids) }) { Text("Delete", color = P.miss) } },
-            dismissButton = { TextButton(onClick = { vm.confirmBulk.value = null }) { Text("Cancel", color = P.pr) } })
     }
 }
 
+/** Shown in place of today's rows when nothing is left to ring today. */
 @Composable
-private fun TonalIcon(desc: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, res: Int? = null, onClick: () -> Unit) {
-    Box(Modifier.padding(horizontal = 2.dp).size(40.dp).clip(CircleShape)
-        .then(if (P.dark) Modifier.background(Color(0x14FFFFFF)).border(1.dp, Color(0x12FFFFFF), CircleShape) else Modifier.background(P.s2))
-        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).semantics { contentDescription = desc },
-        contentAlignment = Alignment.Center) {
-        if (icon != null) Icon(icon, null, tint = P.mu, modifier = Modifier.size(20.dp))
-        if (res != null) Icon(painterResource(res), null, tint = P.mu, modifier = Modifier.size(20.dp))
-    }
+private fun TodayClear() = Row(
+    Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(P.sf).padding(horizontal = 18.dp, vertical = 14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    DoneTick()
+    Text("Nothing left today", color = P.mu, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
 }
 
 private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + id
-
-@Composable
-private fun buildLogo() = androidx.compose.ui.text.buildAnnotatedString {
-    append("nudge")
-    pushStyle(androidx.compose.ui.text.SpanStyle(color = P.acc)); append("."); pop()
-}
 
 /** "40 min" / "2h" / "3h 15m" until [at]. */
 fun countdown(at: Long, now: LocalDateTime): String {
@@ -395,7 +383,7 @@ private fun MissedStrip(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Swipe → Done · ← Delete", color = P.mu, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Pill("Done all", leading = Icons.Default.Check, small = true, bg = P.bg, outlined = true) { vm.bulkDone(missed.map { it.id }.toSet()) }
+                    Pill("Done all", leading = Icons.Default.Check, small = true, bg = P.bg, outlined = true) { vm.askBulkDone(missed.map { it.id }.toSet()) }
                 }
             }
         }
@@ -411,7 +399,7 @@ private fun MissedItem(
     val haptic = LocalHapticFeedback.current
     val state = rememberSwipeToDismissBoxState(confirmValueChange = {
         when (it) {
-            SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.markDone(r.id); false }
+            SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.markDone(r.id, r.at); false }
             SwipeToDismissBoxValue.EndToStart -> { vm.confirmDelete.value = r; false }
             else -> false
         }
@@ -431,7 +419,7 @@ private fun MissedItem(
             r.repeat?.let { add("↻ " + it.shortLabel(work, weekend)) }
         }.joinToString(" · ")
         Column(
-            Modifier.fillMaxWidth().background(if (selected) P.hl else if (notifOnBg) P.missBg else P.sf)
+            Modifier.fillMaxWidth().background(if (selected) P.acc.copy(alpha = .24f).compositeOver(P.sf) else if (notifOnBg) P.missBg else P.sf)
                 .combinedClickable(onClick = { if (selecting) vm.selection.value = vm.selection.value.let { s -> if (r.id in s) s - r.id else s + r.id } else vm.editDraft(r) },
                     onLongClick = { vm.selection.value = vm.selection.value + r.id }, onLongClickLabel = "Select")
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (selecting) 12.dp else 6.dp),
@@ -450,7 +438,7 @@ private fun MissedItem(
             }
             if (!selecting) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Done", selected = true, leading = Icons.Default.Check, modifier = Modifier.semantics { contentDescription = "Done: ${r.title}" }) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.markDone(r.id)
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.markDone(r.id, r.at)
                 }
                 Pill("Reschedule", leadingRes = R.drawable.ic_snooze, bg = P.bg, outlined = true,
                     modifier = Modifier.semantics { contentDescription = "Reschedule: ${r.title}" }) {
@@ -473,8 +461,8 @@ private fun EmptyHome() = Column(Modifier.fillMaxWidth().padding(top = 120.dp, s
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeRow(
-    r: Reminder, g: Group, now: LocalDateTime, work: Int, weekend: Int, selected: Boolean, selecting: Boolean, pending: Boolean,
-    shape: RoundedCornerShape, missedStyle: Boolean, modifier: Modifier, upNext: String? = null,
+    r: Reminder, g: GroupKind, now: LocalDateTime, work: Int, weekend: Int, selected: Boolean, selecting: Boolean, pending: Boolean,
+    shape: RoundedCornerShape, modifier: Modifier, upNext: String? = null,
     onTap: () -> Unit, onLong: () -> Unit, onCircle: () -> Unit, onDone: () -> Unit, onDelete: () -> Unit,
 ) {
     val state = rememberSwipeToDismissBoxState(confirmValueChange = {
@@ -497,50 +485,74 @@ private fun SwipeRow(
             }
         },
     ) {
-        ReminderRow(r, g == Group.MISSED, g == Group.LATER, now, work, weekend, selected,
-            Modifier.combinedClickable(onClick = onTap, onLongClick = onLong, onLongClickLabel = "Select"), onCircle,
-            pending = pending, shape = shape, missedStyle = missedStyle, upNext = upNext)
+        ReminderRow(r, false, false, now, work, weekend, selected,
+            Modifier.combinedClickable(onClick = onTap, onLongClick = onLong, onLongClickLabel = "Select"),
+            pending = pending, shape = shape, upNext = upNext, group = g)
     }
 }
 
+/** Day number with the weekday (or the month, when the heading is a whole year). */
+@Composable
+fun DateTile(d: java.time.LocalDate, near: Boolean, showMonth: Boolean) {
+    val c = if (near) P.acc else P.tx
+    Column(Modifier.size(46.dp, 48.dp).clip(RoundedCornerShape(13.dp)).background(if (near) P.acc.copy(alpha = .2f) else P.s2)
+        .clearAndSetSemantics { contentDescription = fmtDate(d) },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val tight = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))
+        Text("${d.dayOfMonth}", color = c, fontSize = 18.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, style = tight, maxLines = 1)
+        Text(if (showMonth) monthShort(d.monthValue) else DAY_SHORT[d.sunIdx()], color = if (near) P.acc else P.mu, fontSize = 11.sp, lineHeight = 14.sp, style = tight, maxLines = 1)
+    }
+}
+
+/** Gold line down the left edge that follows the row's rounded corners, over an opaque [fill]. */
+private fun Modifier.sideLine(line: Color, fill: Color, shape: RoundedCornerShape) = background(line).drawBehind {
+    val w = 4.dp.toPx()
+    translate(left = w) { drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width - w, size.height), layoutDirection, this), fill) }
+}
+
+/** [group] is set on the home list only: it adds today's gold line, or the date tile and "In 3 days". */
 @Composable
 fun ReminderRow(
     r: Reminder, missed: Boolean, showDate: Boolean, now: LocalDateTime, work: Int, weekend: Int, selected: Boolean,
-    clickMod: Modifier, onCircle: () -> Unit, titleText: (@Composable () -> Unit)? = null,
-    pending: Boolean = false, shape: RoundedCornerShape = RoundedCornerShape(22.dp), missedStyle: Boolean = missed,
-    upNext: String? = null,
+    clickMod: Modifier, titleText: (@Composable () -> Unit)? = null,
+    pending: Boolean = false, shape: RoundedCornerShape = RoundedCornerShape(22.dp),
+    upNext: String? = null, group: GroupKind? = null,
 ) {
-    val sub = buildList {
-        if (missed || showDate) add(relDay(r.time.toLocalDate(), now.toLocalDate()))
+    val day = r.time.toLocalDate()
+    val near = group == GroupKind.WEEK
+    val dated = near || group == GroupKind.MONTH || group == GroupKind.YEAR
+    val rest = buildList {
+        if (missed || showDate) add(relDay(day, now.toLocalDate()))
         r.repeat?.let { add("↻ " + it.shortLabel(work, weekend)) }
     }.joinToString(" · ")
-    val checked = pending || selected
-    val corner by animateDpAsState(if (checked) 9.dp else 13.dp, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "ck")
-    val bg = when { selected -> P.hl; pending -> P.hl; else -> P.sf }
+    val fill = if (P.dark) P.acc.copy(alpha = .09f).compositeOver(P.sf) else P.acc.copy(alpha = .10f).compositeOver(P.sf)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(bg)
-            .then(if (upNext != null && !checked) Modifier
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(P.acc.copy(alpha = .14f), Color.Transparent)))
-                .border(1.dp, P.acc.copy(alpha = .45f), shape) else Modifier)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape)
+            .then(if (selected) Modifier.background(P.acc.copy(alpha = .24f).compositeOver(P.sf)).border(1.5.dp, P.acc, shape)
+                else if (pending) Modifier.background(P.hl) else if (group == GroupKind.TODAY) Modifier.sideLine(P.acc, fill, shape) else Modifier.background(P.sf))
             .then(clickMod)
-            .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = if (dated && !pending) 12.dp else 18.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (pending) { DoneTick(); Spacer(Modifier.width(12.dp)) }
+        else if (dated) { DateTile(day, near, showMonth = group == GroupKind.YEAR); Spacer(Modifier.width(13.dp)) }
         Column(Modifier.weight(1f)) {
             if (titleText != null) titleText()
-            else Text(r.title, color = if (pending) P.mu else P.tx, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 16.sp,
-                textDecoration = if (pending) TextDecoration.LineThrough else null)
-            if (sub.isNotEmpty() || r.phone != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                if (r.phone != null) Row(Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp)).background(P.okBg).padding(horizontal = 7.dp, vertical = 1.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_whatsapp), null, tint = Color.Unspecified, modifier = Modifier.size(12.dp))
-                    Text(" WhatsApp", color = P.okTx, fontSize = 11.sp)
-                }
-                if (sub.isNotEmpty()) Text(sub, color = if (missedStyle) P.miss else P.mu, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(r.title, color = P.tx, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 16.sp)
+            if (pending) Text(if (r.rule != null) "Done · moving to its next time" else "Done · moving to history", color = P.mu, fontSize = 13.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            else if (dated || rest.isNotEmpty() || r.phone != null) Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                if (dated) Text(inText(day, now.toLocalDate()), color = if (near) P.acc else P.mu, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                if (rest.isNotEmpty()) Text(rest, color = if (missed) P.miss else P.mu, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false))
+                // Date, repeat and the full tag do not fit together, so the tag shrinks to its icon.
+                if (r.phone != null) WhatsAppTag(iconOnly = dated && (r.rule != null || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f))
             }
-            if (upNext != null && !checked) Text(upNext, color = P.acc, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
+            if (upNext != null && !pending && !selected) Text(upNext, color = P.bg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 5.dp).clip(RoundedCornerShape(9.dp)).background(P.acc).padding(horizontal = 9.dp, vertical = 2.dp))
         }
-        Text(fmtTime(r.time), color = if (pending) P.mu else if (missedStyle) P.miss else P.tx, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+        Text(fmtTime(r.time), color = if (pending) P.mu else if (missed) P.miss else P.tx, fontSize = 14.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
     }
 }
@@ -551,23 +563,20 @@ fun ReminderRow(
 fun DeleteDialog(vm: AppViewModel, r: Reminder) {
     fun close() { vm.confirmDelete.value = null }
     val s by vm.settings.collectAsStateWithLifecycle()
-    if (r.repeat == null) AlertDialog(onDismissRequest = ::close, containerColor = P.sf,
-        icon = { Icon(Icons.Default.Delete, null, tint = P.miss) },
-        title = { Text("Delete reminder?", color = P.tx) },
-        text = { Text("“${r.title}” · ${relDay(r.time.toLocalDate())} ${fmtTime(r.time)}", color = P.mu) },
-        confirmButton = { TextButton(onClick = { close(); vm.delete(r.id) }) { Text("Delete", color = P.miss) } },
-        dismissButton = { TextButton(onClick = ::close) { Text("Cancel", color = P.pr) } })
-    else AlertDialog(onDismissRequest = ::close, containerColor = P.sf,
-        icon = { Icon(Icons.Default.Delete, null, tint = P.miss) },
-        title = { Text("Delete repeating reminder?", color = P.tx) },
-        text = { Text("“${r.title}” · ${r.repeat!!.shortLabel(s.workMask, s.weekendMask)}, ${fmtTime(r.time)}", color = P.mu) },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { close(); vm.delete(r.id, wholeSeries = false) }) { Text("Only ${relDayLower(r.time.toLocalDate())}", color = P.miss) }
-                TextButton(onClick = { close(); vm.delete(r.id, wholeSeries = true) }) { Text("All future", color = P.miss) }
-                TextButton(onClick = ::close) { Text("Cancel", color = P.pr) }
-            }
-        })
+    if (r.repeat == null) ConfirmBox(AskKind.DELETE, "Delete reminder?", "“${r.title}” · ${relDay(r.time.toLocalDate())} ${fmtTime(r.time)}", ::close) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ConfirmButton("Cancel", Modifier.weight(1f), onClick = ::close)
+            ConfirmButton("Delete", Modifier.weight(1f), danger = true) { close(); vm.delete(r.id) }
+        }
+    }
+    else ConfirmBox(AskKind.DELETE, "Delete repeating reminder?",
+        "“${r.title}” · ${r.repeat!!.shortLabel(s.workMask, s.weekendMask)}, ${fmtTime(r.time)}", ::close) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ConfirmButton("Delete only ${relDayLower(r.time.toLocalDate())}", Modifier.fillMaxWidth()) { close(); vm.delete(r.id, wholeSeries = false, at = r.at) }
+            ConfirmButton("Delete all future", Modifier.fillMaxWidth(), danger = true) { close(); vm.delete(r.id, wholeSeries = true) }
+            ConfirmButton("Cancel", Modifier.fillMaxWidth(), onClick = ::close)
+        }
+    }
 }
 
 /* ------------------------------ Banners ------------------------------ */

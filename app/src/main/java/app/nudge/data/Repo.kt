@@ -41,9 +41,10 @@ class Repo private constructor(ctx: Context) {
     }
 
     /** "Edit this one only" for a repeating reminder: a one-off copy for this time, series moves on. */
-    suspend fun saveThisOnly(series: Reminder, edited: Reminder) {
+    suspend fun saveThisOnly(series: Reminder, edited: Reminder, shownAt: Long? = null) {
         add(edited.copy(id = 0, rule = null, fired = 0, notifiedAt = null))
-        advance(series)
+        // If it rang while being edited, the series has moved on already.
+        if (shownAt == null || shownAt == series.at) advance(series)
     }
 
     suspend fun delete(id: Long) {
@@ -140,6 +141,9 @@ class Repo private constructor(ctx: Context) {
             JSONObject().put("title", it.title).put("doneAt", it.doneAt).put("at", it.at)
                 .put("phone", it.phone ?: JSONObject.NULL).put("name", it.contactName ?: JSONObject.NULL)
         }))
+        o.put("notes", JSONArray(dao.allNotes().map {
+            JSONObject().put("title", it.title).put("body", it.body).put("day", it.day).put("c", it.createdAt)
+        }))
         o.put("usage", JSONArray(dao.allUsage().map {
             JSONObject().put("key", it.key).put("title", it.title).put("t", it.timeMin).put("rule", it.rule ?: JSONObject.NULL)
                 .put("phone", it.phone ?: JSONObject.NULL).put("name", it.contactName ?: JSONObject.NULL).put("c", it.count).put("l", it.lastUsed)
@@ -152,9 +156,10 @@ class Repo private constructor(ctx: Context) {
 
     /**
      * Replaces everything with the file's contents. Throws if the file isn't a nudge backup.
+     * A file made before notes existed leaves the current notes alone.
      * Phone tones are dropped (that tone may not exist on this phone, and a missing one can ring silently).
      */
-    suspend fun importJson(text: String): Int {
+    suspend fun importJson(text: String): Pair<Int, Int?> {
         val o = JSONObject(text)
         require(o.optString("app") == "nudge") { "Not a nudge backup" }
         fun JSONObject.str(k: String) = if (isNull(k)) null else optString(k)
@@ -171,10 +176,16 @@ class Repo private constructor(ctx: Context) {
         val us = (0 until ua.length()).map { ua.getJSONObject(it) }.map {
             Usage(it.getString("key"), it.getString("title"), it.getInt("t"), it.str("rule"), it.str("phone"), it.str("name"), it.optInt("c", 1), it.optLong("l"))
         }
+        val ns = o.optJSONArray("notes")?.let { na ->
+            (0 until na.length()).map { na.getJSONObject(it) }.map {
+                Note(title = it.getString("title"), body = it.optString("body"), day = it.getLong("day"), createdAt = it.optLong("c", System.currentTimeMillis()))
+            }
+        }
         dao.allReminders().forEach { AlarmScheduler.cancel(app, it.id); Notifier.cancel(app, it.id) }
         dao.replaceAll(emptyList(), ds)
         dao.wipeUsage(); dao.putUsage(us)
         rs.forEach { dao.insert(it) }
+        ns?.let { dao.replaceNotes(it) }
         o.optJSONObject("settings")?.let { st ->
             val ss = SettingsStore.get(app)
             ss.save(ss.current.copy(template = st.optString("tpl", ss.current.template), countryCode = st.optString("cc", ss.current.countryCode),
@@ -183,7 +194,7 @@ class Repo private constructor(ctx: Context) {
                 vibrate = st.optInt("vib", ss.current.vibrate)))
         }
         rearmAll()
-        return rs.size
+        return rs.size to ns?.size
     }
 
     companion object {

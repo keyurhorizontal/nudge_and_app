@@ -40,6 +40,18 @@ data class DoneItem(
     val contactName: String? = null,
 )
 
+/** Something that happened on [day] (epoch day). Never rings, and stays until deleted. */
+@Entity(tableName = "notes")
+data class Note(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val body: String = "",
+    val day: Long,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    val date: java.time.LocalDate get() = java.time.LocalDate.ofEpochDay(day)
+}
+
 /** What the app learned from past reminders with the same title. */
 @Entity(tableName = "usage")
 data class Usage(
@@ -58,6 +70,15 @@ interface NudgeDao {
     @Query("SELECT * FROM reminders ORDER BY at") fun reminders(): Flow<List<Reminder>>
     @Query("SELECT * FROM done ORDER BY doneAt DESC") fun done(): Flow<List<DoneItem>>
     @Query("SELECT * FROM usage ORDER BY lastUsed DESC") fun usage(): Flow<List<Usage>>
+
+    @Query("SELECT * FROM notes ORDER BY day DESC, createdAt DESC, id DESC") fun notes(): Flow<List<Note>>
+    @Query("SELECT * FROM notes") suspend fun allNotes(): List<Note>
+    @Query("SELECT * FROM notes WHERE id = :id") suspend fun note(id: Long): Note?
+    @Upsert suspend fun upsert(n: Note): Long
+    @Query("DELETE FROM notes WHERE id = :id") suspend fun deleteNote(id: Long)
+    @Query("DELETE FROM notes") suspend fun wipeNotes()
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putNotes(l: List<Note>)
+    @Transaction suspend fun replaceNotes(l: List<Note>) { wipeNotes(); putNotes(l) }
 
     @Query("SELECT * FROM reminders") suspend fun allReminders(): List<Reminder>
     @Query("SELECT * FROM done") suspend fun allDone(): List<DoneItem>
@@ -80,14 +101,14 @@ interface NudgeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putDone(l: List<DoneItem>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putUsage(l: List<Usage>)
 
-    /** Undo / import: put back an exact copy of both lists. */
+    /** Undo / import: put back an exact copy of both lists. Notes are separate, so undoing a reminder never touches them. */
     @Transaction
     suspend fun replaceAll(r: List<Reminder>, d: List<DoneItem>) {
         wipeReminders(); clearDone(); putReminders(r); putDone(d)
     }
 }
 
-@Database(entities = [Reminder::class, DoneItem::class, Usage::class], version = 2, exportSchema = true)
+@Database(entities = [Reminder::class, DoneItem::class, Usage::class, Note::class], version = 3, exportSchema = true)
 abstract class NudgeDb : RoomDatabase() {
     abstract fun dao(): NudgeDao
 
@@ -95,13 +116,21 @@ abstract class NudgeDb : RoomDatabase() {
         @Volatile private var inst: NudgeDb? = null
         fun get(ctx: Context): NudgeDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, NudgeDb::class.java, "nudge.db")
-                .addMigrations(MIGRATION_1_2).build().also { inst = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { inst = it }
         }
 
         /** 2.5: per-reminder tone. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE reminders ADD COLUMN tone TEXT")
+            }
+        }
+
+        /** Notes. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, `day` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
             }
         }
     }
